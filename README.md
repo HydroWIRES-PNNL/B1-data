@@ -43,7 +43,7 @@ See the [Changelog](#changelog) section for the full version history.
 
 ## Dataset columns
 
-### Monthly dataset (`B1_monthly.csv`)
+### Monthly dataset (`B1_monthly.parquet`)
 
 | Column | Description |
 |--------|-------------|
@@ -70,7 +70,7 @@ See the [Changelog](#changelog) section for the full version history.
 | `inflow_cfs` | Reservoir inflow in cfs (PNW plants only) |
 | `outflow_cfs` | Reservoir outflow in cfs (PNW plants only) |
 
-### Weekly dataset (`B1_weekly.csv`)
+### Weekly dataset (`B1_weekly.parquet`)
 
 Same columns as monthly, plus:
 
@@ -249,8 +249,8 @@ The following data is downloaded automatically by pipeline scripts and cached lo
 | 2 | `2-gauge-streamflow.R` | Download plant-specific flow data from 8 sources (USGS, CDEC, RISE, CDSS, PNH, MBH, NWD, ResOpsUS). Impute gaps with `missRanger`. | `data/gauge-inputs/flow_to_EIA_crosswalk.csv` | `data/flow/proc/flow_all_td.csv`, `data/flow/proc/flow_all_sp.csv` |
 | 3 | `3-hydropower.R` | Download USACE hourly dam data (power, forebay, inflow, outflow) for 28 PNW dams from NWD web services. Aggregate to daily. | NWD web services (28 dams) | `output/pnw_hourly_power.csv`, `output/pnw_daily_data.csv` |
 | 4 | `4-pnw-params.R` | Analyze PNW hourly power data to derive max/min/ADOR constraint parameters by mode (monthly and weekly). | `output/pnw_hourly_power.csv`, EHA database | `output/PNW_28_max_min_ador_parameters.csv`, `output/PNW_28_max_min_ador_parameters_WEEKLY_BASED.csv`, `output/USACE_weekly_parameters_28.csv` |
-| 5a | `5a-B1-monthly.R` | Combine RectifHyd monthly generation with EHA metadata and PNW-derived constraints. Join HUC4 flows and PNW dam data. | `data/RectifHyd_v1.4.0.csv`, EHA, PNW params, HUC4 flows, PNW daily data | `output/B1_data_1.4.0/B1_monthly.csv` |
-| 5b | `5b-B1-weekly.R` | Disaggregate monthly targets to weekly using daily flow patterns. Apply weekly constraint parameters. | Monthly B1, gauge flows, HUC4 flows, weekly PNW params | `output/B1_data_1.4.0/B1_weekly.csv` |
+| 5a | `5a-B1-monthly.R` | Combine RectifHyd monthly generation with EHA metadata and PNW-derived constraints. Join HUC4 flows and PNW dam data. | `data/RectifHyd_v1.4.0.csv`, EHA, PNW params, HUC4 flows, PNW daily data | `output/B1_data_1.4.0/B1_monthly.parquet` |
+| 5b | `5b-B1-weekly.R` | Disaggregate monthly targets to weekly using daily flow patterns. Apply weekly constraint parameters. | Monthly B1, gauge flows, HUC4 flows, weekly PNW params | `output/B1_data_1.4.0/B1_weekly.parquet` |
 | 6 | `6-validation.R` | Validate outputs through integrity checks, comparisons with RectifHyd source and previous B1 versions. | B1 monthly/weekly, RectifHyd, previous versions | `output/validation_report.txt`, `output/validation_plots/` |
 
 
@@ -265,8 +265,8 @@ output/
 ├── PNW_28_max_min_ador_parameters_WEEKLY_BASED.csv  # Weekly PNW parameters (from step 4)
 ├── USACE_weekly_parameters_28.csv               # USACE weekly targets (from step 4)
 ├── B1_data_1.4.0/
-│   ├── B1_monthly.csv                           # Final monthly dataset
-│   └── B1_weekly.csv                            # Final weekly dataset
+│   ├── B1_monthly.parquet                           # Final monthly dataset
+│   └── B1_weekly.parquet                            # Final weekly dataset
 ├── validation_report.txt                        # Validation summary
 └── validation_plots/                            # Diagnostic plots
     ├── 01_generation_timeseries.png
