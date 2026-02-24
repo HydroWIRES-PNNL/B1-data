@@ -199,6 +199,9 @@ output/*
 previous_versions/*
 figures/*
 
+# scratch and temporary files
+Rplots.pdf
+
 # env files which contain api keys
 .Renviron
 .env*

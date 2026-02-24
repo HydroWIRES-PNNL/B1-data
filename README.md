@@ -312,7 +312,7 @@ The `gridview-inputs/` directory contains Python scripts to convert B1 datasets 
 
 - [RectifHyd v1.4.0](link to datahub) -- Monthly hydropower generation estimates for ~1,500 plants (2001-2024). The primary generation input to B1-data. See the [RectifHyd README](https://github.com/HydroWIRES-PNNL/rectifhyd) for methodology.
 - [EIA-923](https://www.eia.gov/electricity/data/eia923/) -- US Energy Information Administration monthly and annual power generation data from Form 923 (and earlier Form 906/920). RectifHyd disaggregates the annual values from this dataset.
-- [ORNL Existing Hydropower Assets (EHA)](https://hydrosource.ornl.gov/data/datasets/eha-capacity-factor-plant-database-2005-2024/) -- Comprehensive database of ~2,300 US hydropower plants with nameplate capacity, operating mode (Run-of-River vs Storage), balancing authority, state, and HUC codes.
+- [ORNL Existing Hydropower Assets (EHA)](https://hydrosource.ornl.gov/data/datasets/eha-capacity-factor-plant-database-2005-2024/) -- Database of ~2,300 US hydropower plants with nameplate capacity, operating mode (Run-of-River vs Storage), balancing authority, state, and HUC codes.
 - [HILARRI](https://hydrosource.ornl.gov/data/datasets/hilarri-v3/) -- Hydropower Infrastructure - LAkes, Reservoirs, and Rivers database linking hydropower plants to dams, reservoirs, river reaches. Provides GRanD IDs, NHDPlus COMIDs, and HUC codes. v1.1 used for B1-data-1.4; v3 used for RectifHyd-1.4.
 - [ResOpsUS](https://doi.org/10.5281/zenodo.5367383) -- Observed reservoir operations (storage, inflow, outflow) for ~700 major US reservoirs (Steyaert et al. 2022). Time series largely cover 1930-2020.
 
