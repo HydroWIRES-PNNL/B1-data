@@ -29,6 +29,7 @@
 library(conflicted)
 conflicted::conflicts_prefer(dplyr::filter)
 library(tidyverse)
+library(arrow)
 library(glue)
 s = glue::glue
 library(paletteer)
@@ -52,8 +53,8 @@ dir.create(output_dir, showWarnings = FALSE)
 dir.create(validation_dir, showWarnings = FALSE, recursive = TRUE)
 
 # Input paths
-b1_monthly_file = file.path(b1_dir, "B1_monthly.csv")
-b1_weekly_file = file.path(b1_dir, "B1_weekly.csv")
+b1_monthly_file = file.path(b1_dir, "B1_monthly.parquet")
+b1_weekly_file = file.path(b1_dir, "B1_weekly.parquet")
 rectifhyd_file = "data/RectifHyd_v1.4.0.csv"
 
 # Output paths
@@ -61,8 +62,8 @@ report_file = file.path(output_dir, "validation_report.txt")
 
 # %% Load data
 message("Loading B1 data...")
-b1_monthly = read_csv(b1_monthly_file)
-b1_weekly = read_csv(b1_weekly_file)
+b1_monthly = read_parquet(b1_monthly_file) |> mutate(datetime = as.Date(datetime))
+b1_weekly = read_parquet(b1_weekly_file) |> mutate(datetime = as.Date(datetime))
 rectifhyd = read_csv(rectifhyd_file) |> rename(datetime = date)
 
 # %% Initialize validation report

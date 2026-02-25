@@ -168,10 +168,7 @@ libs/
 *.kdev4
 *.sdf
 *.suo
-# Output
-output/output*
 # R
-.Renviron
 .Rhistory
 R/batchrunner/*.pdf
 R/batchrunner/*.csv
@@ -201,6 +198,7 @@ figures/*
 
 # scratch and temporary files
 Rplots.pdf
+*.zip
 
 # env files which contain api keys
 .Renviron
