@@ -187,16 +187,20 @@ comparison =
   select(eia_id, datetime, b1_target_mwh = target_mwh, nameplate, state) |>
   inner_join(
     rectifhyd |>
-      select(eia_id, datetime, rectifhyd_mwh, recommended_data),
+      select(eia_id, datetime, recommended_mwh, rectifhyd_mwh, recommended_data),
     by = join_by(eia_id, datetime)
   )
 
-# Calculate differences
+# Calculate differences (B1 target_mwh is set from recommended_mwh, not rectifhyd_mwh)
 diff_summary =
   comparison |>
   mutate(
-    diff_mwh = b1_target_mwh - rectifhyd_mwh,
-    pct_diff = 100 * (b1_target_mwh - rectifhyd_mwh) / rectifhyd_mwh
+    diff_mwh = b1_target_mwh - recommended_mwh,
+    pct_diff = if_else(
+      recommended_mwh > 0,
+      100 * abs(diff_mwh) / recommended_mwh,
+      NA_real_
+    )
   ) |>
   summarise(
     n_records = n(),
@@ -204,12 +208,12 @@ diff_summary =
     median_diff = median(diff_mwh, na.rm = TRUE),
     max_diff = max(abs(diff_mwh), na.rm = TRUE),
     rmse = sqrt(mean(diff_mwh^2, na.rm = TRUE)),
-    mean_pct_diff = mean(abs(pct_diff), na.rm = TRUE)
+    mean_pct_diff = mean(pct_diff, na.rm = TRUE)
   )
 
 report = c(
   report,
-  sprintf("Energy Target Comparison (B1 vs RectifHyd):"),
+  sprintf("Energy Target Comparison (B1 target_mwh vs recommended_mwh):"),
   sprintf(
     "  - Records compared: %s",
     format(diff_summary$n_records, big.mark = ",")
@@ -228,7 +232,7 @@ report = c(
 # Identify largest discrepancies
 largest_diffs =
   comparison |>
-  mutate(abs_diff = abs(b1_target_mwh - rectifhyd_mwh)) |>
+  mutate(abs_diff = abs(b1_target_mwh - recommended_mwh)) |>
   arrange(desc(abs_diff)) |>
   head(5)
 
@@ -247,6 +251,28 @@ for (i in 1:nrow(largest_diffs)) {
   )
 }
 report = c(report, "")
+
+# Note: B1 clamps negative recommended_mwh to 0 (numerical artifacts from
+# disaggregation). Report how many records are affected.
+neg_recommended =
+  comparison |>
+  filter(recommended_mwh < 0)
+n_neg = nrow(neg_recommended)
+if (n_neg > 0) {
+  min_val = min(neg_recommended$recommended_mwh)
+  n_plants_neg = length(unique(neg_recommended$eia_id))
+  report = c(
+    report,
+    sprintf(
+      "  Note: %d records (%d plants) had negative recommended_mwh (min: %.0f MWh).",
+      n_neg,
+      n_plants_neg,
+      min_val
+    ),
+    "  B1 clamps these to 0; this accounts for the small residual differences above.",
+    ""
+  )
+}
 
 # %% Section 4: Regional Aggregations
 report = c(report, "4. REGIONAL AGGREGATIONS", "")
@@ -555,13 +581,13 @@ ggsave(
 p3 =
   comparison |>
   # sample_n(min(10000, nrow(comparison))) |>
-  ggplot(aes(rectifhyd_mwh, b1_target_mwh)) +
+  ggplot(aes(recommended_mwh, b1_target_mwh)) +
   geom_point(alpha = 0.2, color = "steelblue") +
   geom_abline(slope = 1, intercept = 0, color = "red", linetype = "dashed") +
   theme_minimal() +
   labs(
-    title = "B1 vs RectifHyd Energy Targets",
-    x = "RectifHyd [MWh]",
+    title = "B1 vs Recommended Energy Targets",
+    x = "Recommended [MWh]",
     y = "B1 [MWh]"
   )
 print(p3)
