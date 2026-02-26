@@ -112,6 +112,10 @@ by:
 **Coverage:** 2001-2024, \~1,500 CONUS hydropower plants (Alaska and
 Hawaii excluded)
 
+**Download:** [PNNL
+DataHub](https://data.pnl.gov/group/478/nodes/dataset/38594) ([direct
+data link](https://data.pnl.gov/group/478/nodes/data-upload/38604))
+
 ## New in version 1.4.0
 
 -   **Updated through 2024**: Extended time series from 2001-2024 using
@@ -603,6 +607,7 @@ If you use this dataset, please cite:
 > Bracken, C., Broman, D. & Voisin, N. (2026). HydroWIRES B1-data:
 > Monthly and Weekly Hydropower Generation and Constraint Data (Version
 > 1.4.0) \[Data set\]. PNNL DataHub.
+> <https://data.pnl.gov/group/478/nodes/dataset/38594>
 
 ## Support
 
