@@ -104,7 +104,7 @@ eia_and_huc4 =
   rename_all(tolower)
 
 all_flows =
-  read_csv(huc4_flows_file, show = FALSE, progress = FALSE)
+  read_csv(huc4_flows_file, show_col_types = FALSE, progress = FALSE)
 
 flow_huc4 =
   read_csv(huc4_flows_file)
@@ -220,8 +220,7 @@ weekly_targets_all_years =
                 )
               ) |>
               select(year, month, day, daily_allocation, av_flow_cfs) |>
-              ungroup() |>
-              mutate(month = month(month))
+              ungroup()
 
             weekly_targets =
               x |>
@@ -270,7 +269,7 @@ modes =
 
 # %% Load weekly parameters and calculate mode averages
 mma_params_general =
-  read_csv(pnw_params_weekly_file, show = FALSE) |>
+  read_csv(pnw_params_weekly_file, show_col_types = FALSE) |>
   left_join(modes, by = join_by(eia_id)) |>
   group_by(mode) |>
   summarise(
@@ -280,7 +279,7 @@ mma_params_general =
   )
 
 mma_params_pnw =
-  read_csv(pnw_params_weekly_file, show = FALSE) |>
+  read_csv(pnw_params_weekly_file, show_col_types = FALSE) |>
   select(-dam)
 
 # %% Apply parameters and calculate constraints

@@ -1,5 +1,10 @@
-# sys files
+# OS files
 .DS_Store
+._*
+.Trashes
+.Spotlight-V100
+.fseventsd
+Thumbs.db
 ./~* # office junk
 # -----------------
 # ---- PYTHON -----
@@ -143,8 +148,6 @@ src/hector-api
 logs/*.*
 *.log
 # OS-specific files
-.DS_Store
-.Trashes
 *.swp
 # Xcode build directories, schemes, and interface state
 *.lock
@@ -186,8 +189,9 @@ inst/shinyApp/test.ini
 packrat/lib*/
 turner_voisin_nelson_2022_scientific_data.Rproj
 
-# Claude Code project documentation (local only)
-CLAUDE.md
+# AI tool files (local only, never commit)
+*.md
+.*
 
 # data and output dirs 
 data/*
