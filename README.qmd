@@ -216,7 +216,7 @@ Final datasets will be in `output/B1_data_1.4.0/`. See [Output directory structu
 - **RectifHyd** (v1.4.0)
   - Monthly hydropower generation estimates for ~1,500 plants (2001-2024). This is the primary generation input.
   - Location: `data/RectifHyd_v1.4.0.csv`
-  - Download: [PNNL DataHub](link)
+  - Download: [PNNL DataHub](https://data.pnl.gov/group/478/nodes/dataset/38450)
 - **EHA** (FY2024)
   - Existing Hydropower Assets database from ORNL. Provides plant metadata including nameplate capacity, operating mode (Run-of-River vs Storage), balancing authority, state, and HUC codes.
   - Location: `data/ORNL_EHAHydroPlant_PublicFY2024.xlsx`
@@ -331,7 +331,7 @@ The `gridview-inputs/` directory contains Python scripts to convert B1 datasets 
 
 ### Input data sources
 
-- [RectifHyd v1.4.0](link to datahub) -- Monthly hydropower generation estimates for ~1,500 plants (2001-2024). The primary generation input to B1-data.
+- [RectifHyd v1.4.0](https://data.pnl.gov/group/478/nodes/dataset/38450) -- Monthly hydropower generation estimates for ~1,500 plants (2001-2024). The primary generation input to B1-data.
 - [EIA-923](https://www.eia.gov/electricity/data/eia923/) -- US Energy Information Administration monthly and annual power generation data from Form 923 (and earlier Form 906/920). RectifHyd disaggregates the annual values from this dataset.
 - [ORNL Existing Hydropower Assets (EHA)](https://doi.org/10.21951/EHA_CapacityFactor_FY2025/2570859) -- Database of ~2,300 US hydropower plants with nameplate capacity, operating mode (Run-of-River vs Storage), balancing authority, state, and HUC codes.
 - [HILARRI](https://doi.org/10.21951/HILARRI/2474802) -- Hydropower Infrastructure - LAkes, Reservoirs, and Rivers database linking hydropower plants to dams, reservoirs, river reaches. Provides GRanD IDs, NHDPlus COMIDs, and HUC codes. v1.1 used for B1-data-1.4; v3 used for RectifHyd-1.4.
@@ -360,7 +360,7 @@ The `gridview-inputs/` directory contains Python scripts to convert B1 datasets 
 
 ### Tools and software
 
-- [Grid Hydro](link) -- PNNL's home for hydrology and hydropower related resources.
+- [Grid Hydro](https://data.pnl.gov/group/478/nodes/project/37909) -- PNNL's home for hydrology and hydropower related resources.
 - [hydrofixr](https://github.com/pnnl/hydrofixr) -- R package for retrieving and processing USACE hydropower dam data. Used in B1-data v1.3 and earlier; replaced by direct NWD API calls in v1.4.
 
 ### Key publications

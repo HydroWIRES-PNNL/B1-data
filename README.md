@@ -311,7 +311,8 @@ structure](#output-directory-structure).
     -   Monthly hydropower generation estimates for \~1,500 plants
         (2001-2024). This is the primary generation input.
     -   Location: `data/RectifHyd_v1.4.0.csv`
-    -   Download: [PNNL DataHub](link)
+    -   Download: [PNNL
+        DataHub](https://data.pnl.gov/group/478/nodes/dataset/38450)
 -   **EHA** (FY2024)
     -   Existing Hydropower Assets database from ORNL. Provides plant
         metadata including nameplate capacity, operating mode
@@ -465,9 +466,10 @@ data - Uses crosswalk file: `gridview_to_EIA_ID_v2.csv`
 
 ### Input data sources
 
--   [RectifHyd v1.4.0](link%20to%20datahub) -- Monthly hydropower
-    generation estimates for \~1,500 plants (2001-2024). The primary
-    generation input to B1-data.
+-   [RectifHyd
+    v1.4.0](https://data.pnl.gov/group/478/nodes/dataset/38450) --
+    Monthly hydropower generation estimates for \~1,500 plants
+    (2001-2024). The primary generation input to B1-data.
 -   [EIA-923](https://www.eia.gov/electricity/data/eia923/) -- US Energy
     Information Administration monthly and annual power generation data
     from Form 923 (and earlier Form 906/920). RectifHyd disaggregates
@@ -538,8 +540,8 @@ data - Uses crosswalk file: `gridview_to_EIA_ID_v2.csv`
 
 ### Tools and software
 
--   [Grid Hydro](link) -- PNNL's home for hydrology and hydropower
-    related resources.
+-   [Grid Hydro](https://data.pnl.gov/group/478/nodes/project/37909) --
+    PNNL's home for hydrology and hydropower related resources.
 -   [hydrofixr](https://github.com/pnnl/hydrofixr) -- R package for
     retrieving and processing USACE hydropower dam data. Used in B1-data
     v1.3 and earlier; replaced by direct NWD API calls in v1.4.
