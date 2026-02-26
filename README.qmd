@@ -11,10 +11,6 @@ format:
 
 # HydroWIRES B1-data v1.4.0: Monthly and Weekly Hydropower Generation and Constraints for the United States
 
-**Authors:** Cameron Bracken (PNNL), Daniel Broman (PNNL), Nathalie Voisin (PNNL)
-
-**Corresponding authors:** cameron.bracken@pnnl.gov, nathalie.voisin@pnnl.gov
-
 - [Overview](#overview)
 - [New in version 1.4.0](#new-in-version-140)
 - [Dataset columns](#dataset-columns)
@@ -42,7 +38,7 @@ The dataset is built on the [RectifHyd v1.4.0](#rectifhyd) monthly generation es
 
 **Download:** [PNNL DataHub](https://data.pnl.gov/group/478/nodes/dataset/38594) ([direct data link](https://data.pnl.gov/group/478/nodes/data-upload/38604))
 
-**Code:** <https://github.com/HydroWIRES-PNNL/B1-data>
+**Code:** <https://code.pnnl.gov/grid-hydro/B1-data>
 
 ## New in version 1.4.0
 
@@ -405,12 +401,18 @@ BSD 2-Clause License.
 
 Copyright (c) 2024, Pacific Northwest National Laboratory. All rights reserved.
 
+
 ## Citation
 
 If you use this dataset, please cite:
 
 > Bracken, C., Broman, D. & Voisin, N. (2026). HydroWIRES B1-data: Monthly and Weekly Hydropower Generation and Constraint Data (Version 1.4.0) [Data set]. PNNL DataHub. <https://data.pnl.gov/group/478/nodes/dataset/38594>
 
-## Support
 
-For questions or issues, please contact cameron.bracken@pnnl.gov or open an issue on GitHub.
+## Authors 
+
+Cameron Bracken (PNNL), Daniel Broman (PNNL), Nathalie Voisin (PNNL)
+
+## Corresponding authors 
+
+cameron.bracken@pnnl.gov, nathalie.voisin@pnnl.gov

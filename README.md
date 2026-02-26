@@ -116,7 +116,7 @@ Hawaii excluded)
 DataHub](https://data.pnl.gov/group/478/nodes/dataset/38594) ([direct
 data link](https://data.pnl.gov/group/478/nodes/data-upload/38604))
 
-**Code:** <https://github.com/HydroWIRES-PNNL/B1-data>
+**Code:** <https://code.pnnl.gov/grid-hydro/B1-data>
 
 ## New in version 1.4.0
 
