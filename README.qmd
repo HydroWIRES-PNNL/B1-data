@@ -163,8 +163,8 @@ The following USACE dams in the Pacific Northwest provide hourly generation data
 ### 1. Clone this repository
 
 ```bash
-git clone <repo-url>
-cd B1-data-1.4
+git clone https://code.pnnl.gov/grid-hydro/B1-data.git
+cd B1-data
 ```
 
 ### 2. Download required input data
