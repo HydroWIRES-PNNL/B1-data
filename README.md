@@ -2,10 +2,16 @@
 toc-title: Table of contents
 ---
 
-# HydroWIRES B1-data v1.4.1: Monthly and Weekly Hydropower Generation and Constraints for the United States
+# HydroWIRES B1-data v1.5.0: Monthly and Weekly Hydropower Generation and Constraints for the United States
+
+> **Final v1.x release notice:** Version 1.5.0 (2001-2025) is expected
+> to be the final release of the RectifHyd-based B1-data v1.x series.
+> Future hydropower generation and constraint dataset development is
+> transitioning to **BARD** (Bayesian Annual-to-Monthly/Weekly Regional
+> Disaggregation).
 
 - [Overview](#overview)
-- [New in version 1.4.1](#new-in-version-141)
+- [New in version 1.5.0](#new-in-version-150)
 - [Dataset columns](#dataset-columns)
 - [Methodology](#methodology)
 - [Steps to reproduce](#steps-to-reproduce)
@@ -26,7 +32,7 @@ the United States. The data is intended for use in energy system models
 including Production Cost Models (PCMs), Capacity Expansion Models
 (CEMs), and Resource Adequacy (RA) models.
 
-The dataset is built on the [RectifHyd v1.4.1](#input-data-sources)
+The dataset is built on the [RectifHyd v1.5.0](#input-data-sources)
 monthly generation estimates, which disaggregate annual EIA-923 data to
 monthly resolution using observed streamflow. The B1-data pipeline
 extends this by:
@@ -40,7 +46,7 @@ extends this by:
 3.  **Joining supplementary data** -- HUC4 watershed flows and plant
     metadata
 
-**Coverage:** 2001-2024, \~1,500 CONUS hydropower plants (Alaska and
+**Coverage:** 2001-2025, \~1,500 CONUS hydropower plants (Alaska and
 Hawaii excluded)
 
 **Download:** [PNNL
@@ -49,35 +55,20 @@ data link](https://data.pnl.gov/group/478/nodes/data-upload/38604))
 
 **Code:** <https://code.pnnl.gov/grid-hydro/B1-data>
 
-## New in version 1.4.1
+## New in version 1.5.0
 
-- **Built on RectifHyd v1.4.1** (2001-2024) with consistent EHA FY2024
-  plant metadata
-- **Fixed NWD duplicate daily timestamps** that inflated weekly
-  `n_hours` (up to 504 h) and reduced `p_avg`/`p_min`/`p_max` across 29
-  PNW USACE dams
-- **Clamped negative daily flows to 0**, fixing weekly energy
-  conservation failures and `NA` weekly targets
-- **Fixed EHA join & energy-power consistency**: joined on
-  `(eia_id, eha_ptid)` (eliminating `NA` nameplate/constraints for 11
-  plants), added `na.rm = TRUE` to historical median fill, and updated
-  `target_mwh = p_avg * n_hours` after nameplate clamping
-- **Fixed weekly energy conservation & physical feasibility**: added
-  within-month water-filling (`cap_daily_gen()`) so every day stays
-  within `nameplate * 24` while weekly targets sum exactly to monthly
-  targets (0.00 MWh max annual discrepancy across all 35,688
-  plant-years)
-- **Fixed weekly release-flow fallback logic** and leap-year (366-day)
-  coverage check in `5b-B1-weekly.R`
-- **Expanded validation** (`6-validation.R`): added weekly physical
-  constraint checks, `n_hours` bounds, `target_mwh == p_avg * n_hours`
-  checks, full weekly-vs-monthly annual energy conservation, and Parquet
-  support in `read_b1()`
-- **Reproducibility & hygiene**: deterministic `missRanger` seeds,
-  date-coverage cache checks, explicit `US/Pacific` timezone in
-  `4-pnw-params.R`, aligned README column documentation with actual
-  Parquet schemas, and synced
-  `data/gauge-inputs/flow_to_EIA_crosswalk.csv`
+- **Extended through 2025** (2001-2025) using RectifHyd v1.5.0 (EIA-923
+  2025 Final), updated 2025 USGS/gauge streamflow, and updated 2001-2025
+  USACE PNW hourly operational data
+- **Migrated USGS retrieval** to the modern
+  `dataRetrieval::read_waterdata_daily()` OGC API (replacing legacy NWIS
+  endpoints slated for retirement in Feb 2027) with retry handling for
+  transient API failures
+- **Includes all v1.4.1 fixes**: exact within-month water-filling for
+  weekly energy conservation (0.00 MWh max annual discrepancy),
+  deduplicated NWD timestamps, negative flow clamping, EHA join
+  consistency, deterministic `missRanger` seeds, and comprehensive
+  monthly + weekly validation
 
 See the [Changelog](#changelog) section for the full version history.
 
@@ -134,7 +125,7 @@ See the [Changelog](#changelog) section for the full version history.
 The operational constraints are derived empirically from 28 Pacific
 Northwest hydropower plants operated by the US Army Corps of Engineers
 (USACE). These plants have publicly available hourly generation data
-(2001-2024) that allows direct computation of actual operating
+(2001-2025) that allows direct computation of actual operating
 parameters.
 
 For each PNW plant, the parameters are computed from the observed hourly
@@ -220,7 +211,7 @@ cd B1-data
 Place the following files in the `data/` directory (see [Required input
 data](#required-input-data) for full details):
 
-- **RectifHyd v1.4.1**: `data/RectifHyd_v1.4.1.csv`
+- **RectifHyd v1.5.0**: `data/RectifHyd_v1.5.0.csv`
 - **EHA FY2024 database**: `data/ORNL_EHAHydroPlant_PublicFY2024.xlsx`
 - **HILARRI v3 database**: `data/HILARRI_v3/` (unzipped)
 - **Flow-EIA crosswalk**: `data/gauge-inputs/flow_to_EIA_crosswalk.csv`
@@ -253,17 +244,17 @@ All scripts can also be run from within R using
 
 ### 5. Review outputs
 
-Final datasets will be in `output/B1_data_1.4.1/`. See [Output directory
+Final datasets will be in `output/B1_data_1.5.0/`. See [Output directory
 structure](#output-directory-structure).
 
 ## Required input data
 
 ### Static datasets (downloaded once)
 
-- **RectifHyd** (v1.4.1)
+- **RectifHyd** (v1.5.0)
   - Monthly hydropower generation estimates for \~1,500 plants
-    (2001-2024). This is the primary generation input.
-  - Location: `data/RectifHyd_v1.4.1.csv`
+    (2001-2025). This is the primary generation input.
+  - Location: `data/RectifHyd_v1.5.0.csv`
   - Download: [PNNL
     DataHub](https://data.pnl.gov/group/478/nodes/dataset/38450)
 - **EHA** (FY2024)
@@ -345,12 +336,12 @@ cached locally:
     `output/PNW_28_max_min_ador_parameters_WEEKLY_BASED.csv`
 - **Step 5a** -- `5a-B1-monthly.R`: Combine RectifHyd monthly generation
   with EHA metadata and PNW-derived constraints. Join HUC4 flows.
-  - Inputs: `data/RectifHyd_v1.4.1.csv`, EHA, PNW params, HUC4 flows
-  - Output: `output/B1_data_1.4.1/B1_monthly.parquet`
+  - Inputs: `data/RectifHyd_v1.5.0.csv`, EHA, PNW params, HUC4 flows
+  - Output: `output/B1_data_1.5.0/B1_monthly.parquet`
 - **Step 5b** -- `5b-B1-weekly.R`: Disaggregate monthly targets to
   weekly using daily flow patterns. Apply weekly constraint parameters.
   - Inputs: Monthly B1, gauge flows, HUC4 flows, weekly PNW params
-  - Output: `output/B1_data_1.4.1/B1_weekly.parquet`
+  - Output: `output/B1_data_1.5.0/B1_weekly.parquet`
 - **Step 6** -- `6-validation.R`: Validate outputs through integrity
   checks, comparisons with RectifHyd source and previous B1 versions.
   - Inputs: B1 monthly/weekly, RectifHyd, previous versions
@@ -364,7 +355,7 @@ cached locally:
     ├── pnw_daily_data.csv                           # PNW daily dam data (from step 3)
     ├── PNW_28_max_min_ador_parameters.csv           # Monthly PNW parameters (from step 4)
     ├── PNW_28_max_min_ador_parameters_WEEKLY_BASED.csv  # Weekly PNW parameters (from step 4)
-    ├── B1_data_1.4.1/
+    ├── B1_data_1.5.0/
     │   ├── B1_monthly.parquet                           # Final monthly dataset
     │   └── B1_weekly.parquet                            # Final weekly dataset
     ├── validation_report.txt                        # Validation summary
@@ -509,6 +500,13 @@ datasets into GridView PCM input format:
 
 ## Changelog
 
+**Version 1.5.0** (Dec 2026)
+
+- Final v1.x release extending dataset through 2025 (2001-2025) using
+  RectifHyd v1.5.0 (EIA-923 2025 Final) and 2025 streamflow/USACE data
+- Migrated USGS retrieval to `dataRetrieval::read_waterdata_daily()` OGC
+  API with retry handling
+
 **Version 1.4.1** (Dec 2026)
 
 - Bug fix release for 2001-2024 built on RectifHyd v1.4.1
@@ -564,7 +562,7 @@ If you use this dataset, please cite:
 
 > Bracken, C., Broman, D. & Voisin, N. (2026). HydroWIRES B1-data:
 > Monthly and Weekly Hydropower Generation and Constraint Data (Version
-> 1.4.1) \[Data set\]. PNNL DataHub.
+> 1.5.0) \[Data set\]. PNNL DataHub.
 > <https://data.pnl.gov/group/478/nodes/dataset/38594>
 
 ## Authors
