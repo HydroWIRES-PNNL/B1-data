@@ -19,7 +19,7 @@ library(conflicted)
 conflicted::conflicts_prefer(dplyr::filter)
 library(tidyverse)
 library(glue)
-s = glue::glue
+s <- glue::glue
 library(paletteer)
 
 source('utilities.R')
@@ -31,28 +31,28 @@ options(
 )
 
 # %% Configuration
-start_year = 2001
-end_year = 2024
+start_year <- 2001
+end_year <- 2024
 
 # URL configuration
-url_base = "https://www.nwd-wc.usace.army.mil/dd/common/web_service/webexec/ecsv?id="
-period = "lookforward=0h0m&startdate=01/01/%s&enddate=12/31/%s" |>
+url_base <- "https://www.nwd-wc.usace.army.mil/dd/common/web_service/webexec/ecsv?id="
+period <- "lookforward=0h0m&startdate=01/01/%s&enddate=12/31/%s" |>
   sprintf(start_year, end_year)
 
 # Cache directory for raw downloads
-cache_dir = "data/usace"
+cache_dir <- "data/usace"
 
 # Output paths
-output_dir = "output"
-hourly_power_file = "output/pnw_hourly_power.csv"
-daily_data_file = "output/pnw_daily_data.csv"
+output_dir <- "output"
+hourly_power_file <- "output/pnw_hourly_power.csv"
+daily_data_file <- "output/pnw_daily_data.csv"
 
 # Create directories
 dir.create(cache_dir, showWarnings = FALSE)
 dir.create(output_dir, showWarnings = FALSE)
 
 # %% Dam codes
-dam_codes =
+dam_codes <-
   tribble(
     ~dam  , ~eia_id ,
     "BON" , 3075L   ,
@@ -86,7 +86,7 @@ dam_codes =
   )
 
 # %% Data type specifications
-data_string =
+data_string <-
   c(
     power = ".Power.Total.1Hour.1Hour.",
     forebay = ".Elev-Forebay.Ave.~1Day.1Day.",
@@ -94,7 +94,7 @@ data_string =
     inflow = ".Flow-In.Ave.~1Day.1Day."
   )
 
-cbt_type =
+cbt_type <-
   c(
     power = "CBT-RAW",
     forebay = "CBT-REV",
@@ -102,7 +102,7 @@ cbt_type =
     inflow = "CBT-REV"
   )
 
-cbt_units =
+cbt_units <-
   c(
     power = "MW",
     forebay = "ft",
@@ -110,7 +110,7 @@ cbt_units =
     inflow = "kcfs"
   )
 
-willamette_projects = c(
+willamette_projects <- c(
   "BCL",
   "CGR",
   "DET",
@@ -123,7 +123,7 @@ willamette_projects = c(
 )
 
 # %% Build query parameters
-data_query =
+data_query <-
   expand.grid(dam = dam_codes$dam, variable = names(data_string)) |>
   left_join(dam_codes, by = "dam") |>
   left_join(
@@ -169,13 +169,13 @@ data_query =
   )
 
 # %% Download data
-cbt_data =
+cbt_data <-
   data_query |>
   group_by(dam, variable, eia_id) |>
   group_split() |>
   map_dfr(\(r) {
-    cbt_string = with(r, paste0(dam, data_string, cbt_type))
-    url = paste0(
+    cbt_string <- with(r, paste0(dam, data_string, cbt_type))
+    url <- paste0(
       url_base,
       cbt_string,
       ":units=",
@@ -184,14 +184,23 @@ cbt_data =
       period
     )
     message(cbt_string)
-    output_fn = file.path(cache_dir, sprintf("%s.csv", cbt_string))
+    output_fn <- file.path(cache_dir, sprintf("%s.csv", cbt_string))
 
-    # save the output to a file if the file does not exist, otherwise read from file
-    if (!file.exists(output_fn)) {
-      x = read_csv(url, show_col_types = FALSE, progress = FALSE)
+    # save the output to a file if missing or does not cover end_year
+    use_cache <- FALSE
+    if (file.exists(output_fn)) {
+      x_cached <- read_csv(output_fn, show_col_types = FALSE, progress = FALSE)
+      if (nrow(x_cached) > 0) {
+        max_yr <- suppressWarnings(max(year(dmy_hm(x_cached[[1]])), na.rm = TRUE))
+        use_cache <- is.finite(max_yr) && max_yr >= end_year
+      }
+    }
+
+    if (!use_cache) {
+      x <- read_csv(url, show_col_types = FALSE, progress = FALSE)
       write_csv(x, output_fn)
     } else {
-      x = read_csv(output_fn, show_col_types = FALSE, progress = FALSE)
+      x <- x_cached
     }
 
     x |>
@@ -206,7 +215,7 @@ cbt_data =
   })
 
 # %% Process and convert to Pacific time
-cbt_data_pacific =
+cbt_data_pacific <-
   cbt_data |>
   mutate(
     datetime_pacific = with_tz(datetime, "US/Pacific"),
@@ -217,17 +226,17 @@ cbt_data_pacific =
     variable = paste0(variable, "_", units)
   ) |>
   left_join(dam_codes, by = join_by(dam)) |>
-  filter(year >= start_year)
+  filter(year >= start_year, year <= end_year)
 
 # %% Save hourly power data for PNW parameter analysis
-cbt_data_hourly_power =
+cbt_data_hourly_power <-
   cbt_data_pacific |>
   filter(variable == "power_MW") |>
   select(eia_id, dam, datetime_pacific, power = value) |>
   arrange(dam, datetime_pacific)
 
 # %% Aggregate to daily
-cbt_data_daily =
+cbt_data_daily <-
   cbt_data_pacific |>
   group_by(year, month, day, variable, dam, eia_id) |>
   summarise(value = mean(value, na.rm = TRUE), .groups = "drop") |>

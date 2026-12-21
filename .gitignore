@@ -151,6 +151,7 @@ logs/*.*
 *.swp
 # Xcode build directories, schemes, and interface state
 *.lock
+!renv.lock
 *.xccheckout
 *~.nib
 build/
@@ -195,6 +196,11 @@ turner_voisin_nelson_2022_scientific_data.Rproj
 
 # data and output dirs 
 data/*
+!data/eia_huc4.csv
+!data/USGS_Streamgage_HUC4.csv
+!data/gauge-inputs/
+data/gauge-inputs/*
+!data/gauge-inputs/flow_to_EIA_crosswalk.csv
 old/*
 output/*
 previous_versions/*
