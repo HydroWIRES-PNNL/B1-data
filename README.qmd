@@ -38,7 +38,7 @@ The dataset is built on the [RectifHyd v1.4.1](#input-data-sources) monthly gene
 
 **Download:** [Zenodo](https://doi.org/10.5281/zenodo.25488072) (all versions: [10.5281/zenodo.8212660](https://doi.org/10.5281/zenodo.8212660))
 
-**Code:** <https://code.pnnl.gov/grid-hydro/B1-data>
+**Code:** <https://github.com/HydroWIRES-PNNL/B1-data>
 
 ## New in version 1.4.1
 
@@ -172,7 +172,7 @@ The following USACE dams in the Pacific Northwest provide hourly generation data
 ### 1. Clone this repository
 
 ```bash
-git clone https://code.pnnl.gov/grid-hydro/B1-data.git
+git clone https://github.com/HydroWIRES-PNNL/B1-data.git
 cd B1-data
 ```
 
