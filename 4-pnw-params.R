@@ -15,7 +15,6 @@
 # Outputs:
 #   - output/PNW_28_max_min_ador_parameters.csv (monthly-based)
 #   - output/PNW_28_max_min_ador_parameters_WEEKLY_BASED.csv (weekly-based)
-#   - output/USACE_weekly_parameters_28.csv (weekly targets for PNW plants)
 #
 # Authors: Cameron Bracken (cameron.bracken@pnnl.gov)
 #
@@ -32,7 +31,7 @@ library(conflicted)
 conflicted::conflicts_prefer(dplyr::filter)
 library(tidyverse)
 library(glue)
-s = glue::glue
+s <- glue::glue
 library(paletteer)
 
 source('utilities.R')
@@ -45,18 +44,17 @@ options(
 
 
 # %% Configuration and paths
-start_year = 2001
-end_year = 2024
+start_year <- 2001
+end_year <- 2024
 
 # Input paths
-pnw_hourly_file = "output/pnw_hourly_power.csv"
-eha_file = "data/ORNL_EHAHydroPlant_PublicFY2024.xlsx"
+pnw_hourly_file <- "output/pnw_hourly_power.csv"
+eha_file <- "data/ORNL_EHAHydroPlant_PublicFY2024.xlsx"
 
 # Output paths
-output_dir = "output"
-output_monthly_params = "output/PNW_28_max_min_ador_parameters.csv"
-output_weekly_params = "output/PNW_28_max_min_ador_parameters_WEEKLY_BASED.csv"
-output_weekly_targets = "output/USACE_weekly_parameters_28.csv"
+output_dir <- "output"
+output_monthly_params <- "output/PNW_28_max_min_ador_parameters.csv"
+output_weekly_params <- "output/PNW_28_max_min_ador_parameters_WEEKLY_BASED.csv"
 
 # Create output directory
 dir.create(output_dir, showWarnings = FALSE)
@@ -79,16 +77,16 @@ if (!file.exists(eha_file)) {
 }
 
 # %% Prepare date sequences
-date_time_sequence =
+date_time_sequence <-
   tibble(
     date_time = seq(
-      as.POSIXct(sprintf("%d-01-01 00:00:00", start_year)),
-      as.POSIXct(sprintf("%d-12-31 23:00:00", end_year)),
+      as.POSIXct(sprintf("%d-01-01 00:00:00", start_year), tz = "US/Pacific"),
+      as.POSIXct(sprintf("%d-12-31 23:00:00", end_year), tz = "US/Pacific"),
       by = "hour"
     )
   )
 
-sequence_2001_2020_monthly =
+sequence_monthly <-
   date_time_sequence |>
   mutate(
     year = year(date_time),
@@ -98,13 +96,13 @@ sequence_2001_2020_monthly =
   select(year, month, date) |>
   unique()
 
-sequence_2001_2020_weekly =
+sequence_weekly <-
   date_time_sequence |>
   mutate(year = year(date_time)) |>
   group_by(year) |>
   group_split() |>
   map_dfr(\(x) {
-    yr =
+    yr <-
       x[["date_time"]][1] |>
       year()
 
@@ -123,14 +121,14 @@ sequence_2001_2020_weekly =
   })
 
 # %% Load nameplate capacities from EHA
-nameplates =
+nameplates <-
   readxl::read_xlsx(eha_file, sheet = "Operational") |>
   select(eia_id = EIA_PtID, nameplate = CH_MW) |>
   filter(!is.na(eia_id)) |>
   unique()
 
 # %% Define dam codes
-dam_codes =
+dam_codes <-
   tribble(
     ~dam  , ~eia_id ,
     "BON" , 3075L   ,
@@ -163,14 +161,15 @@ dam_codes =
     "WEL" , 3886L
   )
 
-eia_id_and_nameplate =
+eia_id_and_nameplate <-
   dam_codes |>
   left_join(nameplates, by = "eia_id")
 
 # %% Load hourly generation data
-hourly_all_plants =
+hourly_all_plants <-
   pnw_hourly_file |>
   read_csv(show_col_types = FALSE, progress = FALSE) |>
+  mutate(datetime_pacific = with_tz(datetime_pacific, "US/Pacific")) |>
   select(dam, date_time = datetime_pacific, power, eia_id) %>%
   split(.$dam) |>
   map(\(x) {
@@ -195,7 +194,7 @@ hourly_all_plants =
   bind_rows()
 
 # %% Compute daily statistics
-daily_stats =
+daily_stats <-
   hourly_all_plants |>
   na.omit() |>
   mutate(date = date(date_time)) |>
@@ -209,9 +208,9 @@ daily_stats =
   )
 
 # %% Aggregate to monthly statistics
-monthly_stats_PNW =
+monthly_stats_PNW <-
   daily_stats |>
-  left_join(sequence_2001_2020_monthly, by = "date") |>
+  left_join(sequence_monthly, by = "date") |>
   mutate(
     max = if_else(is.infinite(max), NA_real_, max),
     min = if_else(is.infinite(min), NA_real_, min),
@@ -228,9 +227,9 @@ monthly_stats_PNW =
   )
 
 # %% Aggregate to weekly statistics
-weekly_stats_PNW =
+weekly_stats_PNW <-
   daily_stats |>
-  left_join(sequence_2001_2020_weekly, by = "date") |>
+  left_join(sequence_weekly, by = "date") |>
   group_by(year, week_commencing, dam) |>
   summarise(
     mwh = sum(mwh),
@@ -240,21 +239,6 @@ weekly_stats_PNW =
     n_hours = n() * 24,
     .groups = "drop"
   )
-
-# %% Diagnostic plot
-weekly_stats_PNW |>
-  mutate(
-    max = if_else(is.infinite(max), NA_real_, max),
-    min = if_else(is.infinite(min), NA_real_, min),
-    ador = if_else(is.infinite(ador), NA_real_, ador)
-  ) |>
-  mutate(mean = mwh / n_hours) |>
-  filter(dam == "GPR") |>
-  ggplot(aes(week_commencing, mean, group = dam)) +
-  geom_line() +
-  geom_line(aes(y = max)) +
-  geom_line(aes(y = min)) +
-  facet_wrap(~year, scales = "free_x")
 
 # %% Compute monthly parameters
 monthly_stats_PNW |>
@@ -270,26 +254,13 @@ monthly_stats_PNW |>
     min_param = min / mean,
     ador_param = ador / (max - min)
   ) |>
-  group_by(dam) |>
-  mutate(
-    max_param_ = median(max_param, na.rm = TRUE),
-    min_param_ = median(min_param, na.rm = TRUE),
-    ador_param_ = median(ador_param, na.rm = TRUE)
+  group_by(dam, eia_id) |>
+  summarise(
+    max_param = median(max_param, na.rm = TRUE),
+    min_param = median(min_param, na.rm = TRUE),
+    ador_param = median(ador_param, na.rm = TRUE),
+    .groups = "drop"
   ) |>
-  ungroup() |>
-  mutate(
-    p_max = mean + max_param_ * (nameplate - mean),
-    p_min = min_param_ * mean,
-    p_ador = (max - min) * ador_param_
-  ) |>
-  select(
-    dam,
-    eia_id,
-    max_param = max_param_,
-    min_param = min_param_,
-    ador_param = ador_param_
-  ) |>
-  unique() |>
   write_csv(output_monthly_params)
 
 # %% Compute weekly parameters
@@ -306,82 +277,11 @@ weekly_stats_PNW |>
     min_param = min / mean,
     ador_param = ador / (max - min)
   ) |>
-  group_by(dam) |>
-  mutate(
-    max_param_ = median(max_param, na.rm = TRUE),
-    min_param_ = median(min_param, na.rm = TRUE),
-    ador_param_ = median(ador_param, na.rm = TRUE)
-  ) |>
-  ungroup() |>
-  mutate(
-    p_max = mean + max_param_ * (nameplate - mean),
-    p_min = min_param_ * mean,
-    p_ador = (max - min) * ador_param_
-  ) |>
-  select(
-    dam,
-    eia_id,
-    max_param = max_param_,
-    min_param = min_param_,
-    ador_param = ador_param_
-  ) |>
-  unique() |>
-  write_csv(output_weekly_params)
-
-# %% Diagnostic plot - hourly data
-hourly_all_plants |>
-  filter(year(date_time) == 2011) |>
-  ggplot(aes(date_time, power)) +
-  geom_line() +
-  facet_wrap(~dam, scales = "free_y")
-
-# %% Compute 2001 weekly statistics for USACE
-hourly_with_weeks =
-  hourly_all_plants |>
-  filter(year(date_time) == 2001) |>
-  mutate(
-    week_commencing = if_else(
-      day(date(date_time)) <= 6,
-      ymd("2001-01-01"),
-      floor_date(date(date_time), "week", 7)
-    ),
-    week = as.integer(factor(week_commencing))
-  )
-
-ador =
-  hourly_with_weeks |>
-  filter(week < 53) |>
-  mutate(date = date(date_time)) |>
-  group_by(dam, date, week, week_commencing) |>
-  summarise(daily_range = max(power) - min(power), .groups = "drop") |>
-  group_by(dam, week, week_commencing) |>
-  summarise(ador = mean(daily_range), .groups = "drop")
-
-USACE_weekly_parameters =
-  hourly_with_weeks |>
-  group_by(dam, week, week_commencing) |>
+  group_by(dam, eia_id) |>
   summarise(
-    p_max = max(power),
-    p_min = min(power),
-    p_avg = mean(power),
-    n_hours = n(),
+    max_param = median(max_param, na.rm = TRUE),
+    min_param = median(min_param, na.rm = TRUE),
+    ador_param = median(ador_param, na.rm = TRUE),
     .groups = "drop"
   ) |>
-  left_join(ador, by = c("dam", "week", "week_commencing")) |>
-  left_join(dam_codes, by = "dam") |>
-  mutate(target_mwh = p_avg * n_hours) |>
-  select(
-    eia_id,
-    week,
-    week_commencing,
-    n_hours,
-    target_mwh,
-    p_avg,
-    p_max,
-    p_min,
-    ador
-  ) |>
-  mutate_if(is.numeric, \(x) round(x, 4))
-
-# %% Write weekly parameters
-readr::write_csv(USACE_weekly_parameters, output_weekly_targets)
+  write_csv(output_weekly_params)

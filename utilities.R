@@ -43,8 +43,6 @@ library(arrow)
 #' @return dat_fmt tibble with columns date (date in 'YYYY-MM-DD') and value (float)
 #' @export none
 get_usgs = function(site_no, date_start, date_end) {
-  # TODO error handling
-  # TODO par_cd and stat_cd hard-coded
   # https://help.waterdata.usgs.gov/codes-and-parameters/parameters
   par_cd = "00060" # daily discharge in cfs
   stat_cd = "00003" # daily mean
@@ -52,21 +50,35 @@ get_usgs = function(site_no, date_start, date_end) {
   date_start = as.Date(date_start, format = "%Y-%m-%d")
   date_end = as.Date(date_end, format = "%Y-%m-%d")
 
-  dat_raw = readNWISdv(
-    siteNumbers = site_no,
-    parameterCd = par_cd,
-    startDate = date_start,
-    endDate = date_end,
-    statCd = stat_cd
-  )
+  site_id = as.character(site_no)
+  if (!startsWith(site_id, "USGS-")) {
+    site_id = paste0("USGS-", site_id)
+  }
 
   dat_fmt = tibble(date = seq(from = date_start, to = date_end, by = "day"))
 
+  dat_raw = read_waterdata_daily(
+    monitoring_location_id = site_id,
+    parameter_code = par_cd,
+    statistic_id = stat_cd,
+    time = c(as.character(date_start), as.character(date_end)),
+    skipGeometry = TRUE,
+    properties = c("time", "value")
+  )
+
+  if (nrow(dat_raw) == 0) {
+    return(dat_fmt |> mutate(value = NA_real_))
+  }
+
   dat_proc =
     dat_raw |>
-    dplyr::rename(value = X_00060_00003) |>
-    mutate(date = as.Date(Date)) |>
-    dplyr::select(date, value)
+    as_tibble() |>
+    mutate(date = as.Date(time), value = as.numeric(value)) |>
+    group_by(date) |>
+    dplyr::summarise(
+      value = if (all(is.na(value))) NA_real_ else mean(value, na.rm = TRUE),
+      .groups = "drop"
+    )
 
   dat_fmt =
     dat_fmt |>
@@ -86,19 +98,19 @@ get_usgs = function(site_no, date_start, date_end) {
 #' @importFrom tidyverse
 #' @return dat_fmt tibble with columns date (date in 'YYYY-MM-DD') and value (float)
 #' @export none
-get_pnh = function(sta_code, par_code, date_start, date_end) {
-  url_head = "https://www.usbr.gov/pn-bin/daily.pl?"
+get_pnh <- function(sta_code, par_code, date_start, date_end) {
+  url_head <- "https://www.usbr.gov/pn-bin/daily.pl?"
 
-  date_start = as.Date(date_start, format = "%Y-%m-%d")
-  date_end = as.Date(date_end, format = "%Y-%m-%d")
-  year_start = year(date_start)
-  month_start = month(date_start)
-  day_start = day(date_start)
-  year_end = year(date_end)
-  month_end = month(date_end)
-  day_end = day(date_end)
+  date_start <- as.Date(date_start, format = "%Y-%m-%d")
+  date_end <- as.Date(date_end, format = "%Y-%m-%d")
+  year_start <- year(date_start)
+  month_start <- month(date_start)
+  day_start <- day(date_start)
+  year_end <- year(date_end)
+  month_end <- month(date_end)
+  day_end <- day(date_end)
 
-  url = paste0(
+  url <- paste0(
     url_head,
     "station=",
     sta_code,
@@ -120,17 +132,17 @@ get_pnh = function(sta_code, par_code, date_start, date_end) {
   )
 
   # TODO error handling
-  dat_proc = read_csv(url, show_col_types = FALSE)
+  dat_proc <- read_csv(url, show_col_types = FALSE)
 
   # TODO check timestep and adjust as needed; check units and convert as needed
 
-  dat_fmt = tibble(date = seq(from = date_start, to = date_end, by = "day"))
+  dat_fmt <- tibble(date = seq(from = date_start, to = date_end, by = "day"))
 
-  dat_proc =
+  dat_proc <-
     dat_proc |>
     setNames(c("date", "value"))
 
-  dat_fmt =
+  dat_fmt <-
     dat_fmt |>
     left_join(dat_proc, by = "date")
 
@@ -148,20 +160,20 @@ get_pnh = function(sta_code, par_code, date_start, date_end) {
 #' @importFrom tidyverse
 #' @return dat_fmt tibble with columns date (date in 'YYYY-MM-DD') and value (float)
 #' @export none
-get_mbh = function(sta_code, par_code, date_start, date_end) {
+get_mbh <- function(sta_code, par_code, date_start, date_end) {
   # https://www.usbr.gov/gp/hydromet/automated_retrieval.pdf
-  url_head = "https://www.usbr.gov/gp-bin/webarccsv.pl?parameter="
+  url_head <- "https://www.usbr.gov/gp-bin/webarccsv.pl?parameter="
 
-  date_start = as.Date(date_start, format = "%Y-%m-%d")
-  date_end = as.Date(date_end, format = "%Y-%m-%d")
-  year_start = year(date_start)
-  month_start = month(date_start)
-  day_start = day(date_start)
-  year_end = year(date_end)
-  month_end = month(date_end)
-  day_end = day(date_end)
+  date_start <- as.Date(date_start, format = "%Y-%m-%d")
+  date_end <- as.Date(date_end, format = "%Y-%m-%d")
+  year_start <- year(date_start)
+  month_start <- month(date_start)
+  day_start <- day(date_start)
+  year_end <- year(date_end)
+  month_end <- month(date_end)
+  day_end <- day(date_end)
 
-  url = paste0(
+  url <- paste0(
     url_head,
     sta_code,
     "%20",
@@ -182,10 +194,10 @@ get_mbh = function(sta_code, par_code, date_start, date_end) {
   )
 
   # TODO error handling
-  dat_raw = read_lines(url)
-  hdr_line_max = which(grepl("BEGIN DATA", dat_raw))
-  dat_line_max = which(grepl("END DATA", dat_raw))
-  dat_proc = read_csv(
+  dat_raw <- read_lines(url)
+  hdr_line_max <- which(grepl("BEGIN DATA", dat_raw))
+  dat_line_max <- which(grepl("END DATA", dat_raw))
+  dat_proc <- read_csv(
     url,
     skip = hdr_line_max,
     n_max = dat_line_max - hdr_line_max - 2,
@@ -194,14 +206,14 @@ get_mbh = function(sta_code, par_code, date_start, date_end) {
 
   # TODO check timestep and adjust as needed; check units and convert as needed
 
-  dat_fmt = tibble(date = seq(from = date_start, to = date_end, by = "day"))
+  dat_fmt <- tibble(date = seq(from = date_start, to = date_end, by = "day"))
 
-  dat_proc =
+  dat_proc <-
     dat_proc |>
     setNames(c("date", "value")) |>
     mutate(date = as.Date(date, format = "%m/%d/%Y"), value = as.numeric(value))
 
-  dat_fmt =
+  dat_fmt <-
     dat_fmt |>
     left_join(dat_proc, by = "date")
 
@@ -218,32 +230,32 @@ get_mbh = function(sta_code, par_code, date_start, date_end) {
 #' @importFrom tidyverse
 #' @return dat_fmt tibble with columns date (date in 'YYYY-MM-DD') and value (float)
 #' @export none
-get_rise = function(item_id, date_start, date_end) {
+get_rise <- function(item_id, date_start, date_end) {
   # type (format) currenly hard-coded to 'csv'
-  url_head = "https://data.usbr.gov/rise/api/result/download?type=csv&itemId="
+  url_head <- "https://data.usbr.gov/rise/api/result/download?type=csv&itemId="
 
-  date_start = as.Date(date_start, format = "%Y-%m-%d")
-  date_end = as.Date(date_end, format = "%Y-%m-%d")
+  date_start <- as.Date(date_start, format = "%Y-%m-%d")
+  date_end <- as.Date(date_end, format = "%Y-%m-%d")
 
-  url = paste0(url_head, item_id, "&after=", date_start, "&before=", date_end)
+  url <- paste0(url_head, item_id, "&after=", date_start, "&before=", date_end)
 
   # TODO error handling
-  dat_raw = read_lines(url)
+  dat_raw <- read_lines(url)
 
-  hdr_line_max = which(grepl('"#SERIES DATA#', dat_raw))
-  dat_proc = read_csv(url, skip = hdr_line_max, show_col_types = FALSE)
+  hdr_line_max <- which(grepl('"#SERIES DATA#', dat_raw))
+  dat_proc <- read_csv(url, skip = hdr_line_max, show_col_types = FALSE)
 
   # TODO check timestep and adjust as needed; check units and convert as needed
 
-  dat_fmt = tibble(date = seq(from = date_start, to = date_end, by = "day"))
+  dat_fmt <- tibble(date = seq(from = date_start, to = date_end, by = "day"))
 
-  dat_proc =
+  dat_proc <-
     dat_proc |>
     dplyr::rename(value = Result) |>
     mutate(date = as.Date(`Datetime (UTC)`)) |>
     dplyr::select(date, value)
 
-  dat_fmt =
+  dat_fmt <-
     dat_fmt |>
     left_join(dat_proc, by = "date")
 
@@ -262,28 +274,29 @@ get_rise = function(item_id, date_start, date_end) {
 #' @importFrom tidyverse cder
 #' @return dat_fmt tibble with columns date (date in 'YYYY-MM-DD') and value (float)
 #' @export none
-get_cdec = function(sta_code, sens_code, dur_code = "D", date_start, date_end) {
-  date_start = as.Date(date_start, format = "%Y-%m-%d")
-  date_end = as.Date(date_end, format = "%Y-%m-%d")
+get_cdec <- function(sta_code, sens_code, dur_code = "D", date_start, date_end) {
+  date_start <- as.Date(date_start, format = "%Y-%m-%d")
+  date_end <- as.Date(date_end, format = "%Y-%m-%d")
 
-  dat_raw = cdec_query(sta_code, sens_code, dur_code, date_start, date_end)
+  dat_raw <- cdec_query(sta_code, sens_code, dur_code, date_start, date_end)
 
-  dat_fmt = tibble(date = seq(from = date_start, to = date_end, by = "day"))
+  dat_fmt <- tibble(date = seq(from = date_start, to = date_end, by = "day"))
 
-  dat_proc =
+  dat_proc <-
     dat_raw |>
     dplyr::rename(value = Value) |>
     mutate(date = as.Date(DateTime)) |>
     dplyr::select(date, value)
 
   if (dur_code == "E") {
-    dat_proc =
+    dat_proc <-
       dat_proc |>
       group_by(date) |>
-      dplyr::summarise(value = mean(value, na.rm = TRUE))
+      dplyr::summarise(value = mean(value, na.rm = TRUE), .groups = "drop") |>
+      mutate(value = if_else(is.nan(value), NA_real_, value))
   }
 
-  dat_fmt =
+  dat_fmt <-
     dat_fmt |>
     left_join(dat_proc, by = "date")
 
@@ -300,19 +313,19 @@ get_cdec = function(sta_code, sens_code, dur_code = "D", date_start, date_end) {
 #' @importFrom tidyverse
 #' @return dat_fmt tibble with columns date (date in 'YYYY-MM-DD') and value (float)
 #' @export none
-get_cdss = function(sta_abb, date_start, date_end) {
-  url_head = "https://dwr.state.co.us/Rest/GET/api/v2/surfacewater/surfacewatertsday/?format=csvforced"
+get_cdss <- function(sta_abb, date_start, date_end) {
+  url_head <- "https://dwr.state.co.us/Rest/GET/api/v2/surfacewater/surfacewatertsday/?format=csvforced"
 
-  date_start = as.Date(date_start, format = "%Y-%m-%d")
-  date_end = as.Date(date_end, format = "%Y-%m-%d")
-  year_start = year(date_start)
-  month_start = month(date_start)
-  day_start = day(date_start)
-  year_end = year(date_end)
-  month_end = month(date_end)
-  day_end = day(date_end)
+  date_start <- as.Date(date_start, format = "%Y-%m-%d")
+  date_end <- as.Date(date_end, format = "%Y-%m-%d")
+  year_start <- year(date_start)
+  month_start <- month(date_start)
+  day_start <- day(date_start)
+  year_end <- year(date_end)
+  month_end <- month(date_end)
+  day_end <- day(date_end)
 
-  url = paste0(
+  url <- paste0(
     url_head,
     "&dateFormat=dateOnly",
     "&fields=stationNum%2Cabbrev%2CmeasType%2CmeasDate%2Cvalue%2CflagA%2CflagC%2CflagD%2CdataSource%2Cmodified%2CmeasUnit",
@@ -333,21 +346,21 @@ get_cdss = function(sta_abb, date_start, date_end) {
     year_end
   )
 
-  dat_raw = read_lines(url)
+  dat_raw <- read_lines(url)
 
-  hdr_line_max = which(grepl("abbrev", dat_raw))
-  dat_proc = read_csv(url, skip = hdr_line_max - 1, show_col_types = FALSE)
+  hdr_line_max <- which(grepl("abbrev", dat_raw))
+  dat_proc <- read_csv(url, skip = hdr_line_max - 1, show_col_types = FALSE)
 
   # TODO check timestep and adjust as needed; check units and convert as needed
 
-  dat_fmt = tibble(date = seq(from = date_start, to = date_end, by = "day"))
+  dat_fmt <- tibble(date = seq(from = date_start, to = date_end, by = "day"))
 
-  dat_proc =
+  dat_proc <-
     dat_proc |>
     dplyr::rename(date = measDate) |>
     dplyr::select(date, value)
 
-  dat_fmt =
+  dat_fmt <-
     dat_fmt |>
     left_join(dat_proc, by = "date")
 
@@ -365,21 +378,21 @@ get_cdss = function(sta_abb, date_start, date_end) {
 #' @importFrom tidyverse
 #' @return dat_fmt tibble with columns date (date in 'YYYY-MM-DD') and value (float)
 #' @export none
-get_nwd = function(item_id, units, dur_code, date_start, date_end) {
-  url_head = "https://www.nwd-wc.usace.army.mil/dd/common/web_service/webexec/ecsv?"
+get_nwd <- function(item_id, units, dur_code, date_start, date_end) {
+  url_head <- "https://www.nwd-wc.usace.army.mil/dd/common/web_service/webexec/ecsv?"
 
-  date_start = as.Date(date_start, format = "%Y-%m-%d")
-  date_end = as.Date(date_end, format = "%Y-%m-%d")
-  year_start = year(date_start)
-  month_start = month(date_start)
-  day_start = day(date_start)
-  year_end = year(date_end)
-  month_end = month(date_end)
-  day_end = day(date_end)
+  date_start <- as.Date(date_start, format = "%Y-%m-%d")
+  date_end <- as.Date(date_end, format = "%Y-%m-%d")
+  year_start <- year(date_start)
+  month_start <- month(date_start)
+  day_start <- day(date_start)
+  year_end <- year(date_end)
+  month_end <- month(date_end)
+  day_end <- day(date_end)
 
-  dat_fmt = tibble(date = seq(from = date_start, to = date_end, by = "day"))
+  dat_fmt <- tibble(date = seq(from = date_start, to = date_end, by = "day"))
 
-  yr_ct = round(
+  yr_ct <- round(
     as.numeric(difftime(
       dat_fmt$date[nrow(dat_fmt)],
       dat_fmt$date[1],
@@ -389,7 +402,7 @@ get_nwd = function(item_id, units, dur_code, date_start, date_end) {
   )
 
   if (dur_code == "I" & yr_ct > 10) {
-    date_end_seq = unique(c(
+    date_end_seq <- unique(c(
       seq(
         from = date_start + years(10) - days(1),
         to = date_end,
@@ -397,23 +410,23 @@ get_nwd = function(item_id, units, dur_code, date_start, date_end) {
       ),
       date_end
     ))
-    date_start_seq = c(
+    date_start_seq <- c(
       date_start,
       date_end_seq[1:(length(date_end_seq) - 1)] + days(1)
     )
 
-    dat_raw = tibble()
+    dat_raw <- tibble()
     for (b in 1:length(date_end_seq)) {
-      date_start_sel = date_start_seq[b]
-      date_end_sel = date_end_seq[b]
-      year_start = year(date_start_sel)
-      month_start = month(date_start_sel)
-      day_start = day(date_start_sel)
-      year_end = year(date_end_sel)
-      month_end = month(date_end_sel)
-      day_end = day(date_end_sel)
+      date_start_sel <- date_start_seq[b]
+      date_end_sel <- date_end_seq[b]
+      year_start <- year(date_start_sel)
+      month_start <- month(date_start_sel)
+      day_start <- day(date_start_sel)
+      year_end <- year(date_end_sel)
+      month_end <- month(date_end_sel)
+      day_end <- day(date_end_sel)
 
-      url = paste0(
+      url <- paste0(
         url_head,
         "id=",
         item_id,
@@ -438,21 +451,23 @@ get_nwd = function(item_id, units, dur_code, date_start, date_end) {
       )
 
       # TODO error handling
-      dat_raw_temp = read_csv(url, show_col_types = FALSE)
-      dat_raw = bind_rows(dat_raw, dat_raw_temp)
+      dat_raw_temp <- read_csv(url, show_col_types = FALSE)
+      dat_raw <- bind_rows(dat_raw, dat_raw_temp)
     }
 
-    dat_proc =
+    dat_proc <-
       dat_raw |>
       set_names(c("date_time", "value_raw")) |>
       mutate(date = as.Date(date_time, format = "%d-%b-%Y %H:%M")) |>
       group_by(date) |>
-      dplyr::summarise(value_agg = mean(value_raw, na.rm = TRUE)) |>
-      group_by(date) |>
-      mutate(value = ifelse(units == "kcfs", value_agg * 1000, value_agg)) |>
+      dplyr::summarise(value_agg = mean(value_raw, na.rm = TRUE), .groups = "drop") |>
+      mutate(
+        value = ifelse(units == "kcfs", value_agg * 1000, value_agg),
+        value = if_else(is.nan(value), NA_real_, value)
+      ) |>
       dplyr::select(date, value)
   } else if (dur_code == "I" & yr_ct <= 10) {
-    url = paste0(
+    url <- paste0(
       url_head,
       "id=",
       item_id,
@@ -477,19 +492,21 @@ get_nwd = function(item_id, units, dur_code, date_start, date_end) {
     )
 
     # TODO error handling
-    dat_raw = read_csv(url, show_col_types = FALSE)
+    dat_raw <- read_csv(url, show_col_types = FALSE)
 
-    dat_proc =
+    dat_proc <-
       dat_raw |>
       setNames(c("date_time", "value_raw")) |>
       mutate(date = as.Date(date_time, format = "%d-%b-%Y %H:%M")) |>
       group_by(date) |>
-      dplyr::summarise(value_agg = mean(value_raw, na.rm = TRUE)) |>
-      group_by(date) |>
-      mutate(value = ifelse(units == "kcfs", value_agg * 1000, value_agg)) |>
+      dplyr::summarise(value_agg = mean(value_raw, na.rm = TRUE), .groups = "drop") |>
+      mutate(
+        value = ifelse(units == "kcfs", value_agg * 1000, value_agg),
+        value = if_else(is.nan(value), NA_real_, value)
+      ) |>
       dplyr::select(date, value)
   } else if (dur_code == "D") {
-    url = paste0(
+    url <- paste0(
       url_head,
       "id=",
       item_id,
@@ -514,18 +531,22 @@ get_nwd = function(item_id, units, dur_code, date_start, date_end) {
     )
 
     # TODO error handling
-    dat_raw = read_csv(url, show_col_types = FALSE)
+    dat_raw <- read_csv(url, show_col_types = FALSE)
 
-    dat_proc =
+    dat_proc <-
       dat_raw |>
       setNames(c("date_time", "value_raw")) |>
       mutate(date = as.Date(date_time, format = "%d-%b-%Y %H:%M")) |>
       group_by(date) |>
-      mutate(value = ifelse(units == "kcfs", value_raw * 1000, value_raw)) |>
+      dplyr::summarise(
+        value = mean(ifelse(units == "kcfs", value_raw * 1000, value_raw), na.rm = TRUE),
+        .groups = "drop"
+      ) |>
+      mutate(value = if_else(is.nan(value), NA_real_, value)) |>
       dplyr::select(date, value)
   }
 
-  dat_fmt =
+  dat_fmt <-
     dat_fmt |>
     left_join(dat_proc, by = "date")
 
@@ -547,7 +568,7 @@ get_nwd = function(item_id, units, dur_code, date_start, date_end) {
 #' @param show_imputed whether to show imputed points
 #' @return invisible
 #' @export
-multipage_pdf_timeseries_by_group_with_source = function(
+multipage_pdf_timeseries_by_group_with_source <- function(
   data,
   group,
   y_var = "net_gen_mw",
@@ -560,13 +581,13 @@ multipage_pdf_timeseries_by_group_with_source = function(
 ) {
   # set up fixed colors for all the data labels so they dont change between plots
   if (data_source_col != "data_source") {
-    data$data_source = data[[data_source_col]]
+    data$data_source <- data[[data_source_col]]
   }
-  data_sources = unique(data$data_source)
-  data_source_colors = ggthemes::colorblind_pal()(8)[1:length(data_sources) + 1]
-  names(data_source_colors) = data_sources
+  data_sources <- unique(data$data_source)
+  data_source_colors <- ggthemes::colorblind_pal()(8)[1:length(data_sources) + 1]
+  names(data_source_colors) <- data_sources
 
-  y_step_geom =
+  y_step_geom <-
     if (plot_y_step) {
       geom_step(
         aes(datetime, nameplate_mw, color = data_source),
@@ -583,10 +604,10 @@ multipage_pdf_timeseries_by_group_with_source = function(
     group_split() |>
     walk(
       function(hydro_df) {
-        title = hydro_df[[group]][1]
+        title <- hydro_df[[group]][1]
 
-        hydro_df_imputed = hydro_df |> filter(imputed)
-        y_imputed =
+        hydro_df_imputed <- hydro_df |> filter(imputed)
+        y_imputed <-
           if (show_imputed & nrow(hydro_df_imputed) > 0) {
             geom_point(
               aes(datetime, !!as.name(y_var), shape = imputed),
@@ -598,7 +619,7 @@ multipage_pdf_timeseries_by_group_with_source = function(
             geom_blank()
           }
 
-        p =
+        p <-
           hydro_df |>
           ggplot() +
           geom_line(
@@ -633,7 +654,7 @@ multipage_pdf_timeseries_by_group_with_source = function(
 #' @param ... columns to distinct by
 #' @return data frame with distinct rows keeping all columns
 #' @export
-distinct_keep = function(.data, ...) {
+distinct_keep <- function(.data, ...) {
   dplyr::distinct(.data, ..., .keep_all = TRUE)
 }
 
@@ -646,8 +667,8 @@ distinct_keep = function(.data, ...) {
 #' @param round_to decimal places to round to
 #' @return invisible
 #' @export
-write_output = function(x, fn, output_dir = ".", format = "csv", round_to = 4) {
-  fn_path = paste0(file.path(output_dir, fn), ".", format)
+write_output <- function(x, fn, output_dir = ".", format = "csv", round_to = 4) {
+  fn_path <- paste0(file.path(output_dir, fn), ".", format)
   x |>
     mutate(across(where(is.double), \(val) round(val, round_to))) |>
     (\(df) {
@@ -660,12 +681,35 @@ write_output = function(x, fn, output_dir = ".", format = "csv", round_to = 4) {
   message("Wrote: ", fn_path)
 }
 
+#' cache_covers_dates
+#'
+#' @description Check whether a cached CSV file exists and its `date` column reaches `date_end`
+#' @param fn path to cached CSV file
+#' @param date_end target end date (Date or YYYY-MM-DD character)
+#' @return logical
+#' @export
+cache_covers_dates <- function(fn, date_end) {
+  if (!file.exists(fn)) {
+    return(FALSE)
+  }
+  target_end <- as.Date(date_end)
+  d <- tryCatch(
+    read_csv(fn, col_select = any_of("date"), show_col_types = FALSE),
+    error = \(e) tibble()
+  )
+  if (nrow(d) == 0 || !"date" %in% names(d)) {
+    return(FALSE)
+  }
+  max_date <- suppressWarnings(max(as.Date(d$date), na.rm = TRUE))
+  is.finite(max_date) && max_date >= target_end
+}
+
 #' groups_gt1
 #'
 #' @param df grouped data frame
 #' @return data frame with groups having more than 1 row
 #' @export
-groups_gt1 = function(df) {
+groups_gt1 <- function(df) {
   df |>
     count() |>
     filter(n > 1)
@@ -680,13 +724,13 @@ groups_gt1 = function(df) {
 #' @param timestep string either "monthly" or "weekly"
 #' @return tibble with B1 data including version column
 #' @export
-read_b1 = function(path, version, timestep = "monthly", ...) {
+read_b1 <- function(path, version, timestep = "monthly", ...) {
   message("Reading B1 data version ", version, " ", timestep)
 
-  sv = numeric_version(version)
+  sv <- numeric_version(version)
   if (sv < numeric_version("1.4.0")) {
     # multiple files per year (older versions)
-    subdir =
+    subdir <-
       list.files(path, full.names = TRUE) |>
       str_subset(regex(timestep, ignore_case = TRUE))
 
@@ -713,19 +757,26 @@ read_b1 = function(path, version, timestep = "monthly", ...) {
         datetime = as.Date(datetime)
       )
   } else {
-    # single file for all years (v1.4.0+)
-    file_path = file.path(path, paste0("B1_", timestep, ".csv"))
+    # single file for all years (v1.4.0+): prefer Parquet, fall back to CSV
+    parquet_path <- file.path(path, paste0("B1_", timestep, ".parquet"))
+    csv_path <- file.path(path, paste0("B1_", timestep, ".csv"))
 
-    if (!file.exists(file_path)) {
-      message("Warning: File not found: ", file_path)
+    if (file.exists(parquet_path)) {
+      read_parquet(parquet_path) |>
+        mutate(
+          version = version,
+          datetime = as.Date(datetime)
+        )
+    } else if (file.exists(csv_path)) {
+      read_csv(csv_path, show_col_types = FALSE) |>
+        mutate(
+          version = version,
+          datetime = as.Date(datetime)
+        )
+    } else {
+      message("Warning: File not found: ", parquet_path, " or ", csv_path)
       return(tibble())
     }
-
-    read_csv(file_path, show_col_types = FALSE) |>
-      mutate(
-        version = version,
-        datetime = as.Date(datetime)
-      )
   }
 }
 
@@ -738,25 +789,25 @@ read_b1 = function(path, version, timestep = "monthly", ...) {
 #' @param palette string paletteer palette name (e.g., "pals::kelly") if version_colors is NULL
 #' @return ggplot object
 #' @export
-plot_one_plant_versions = function(id, data, version_colors = NULL, palette = NULL) {
-  plant_name =
+plot_one_plant_versions <- function(id, data, version_colors = NULL, palette = NULL) {
+  plant_name <-
     data |>
     filter(eia_id == id) |>
     pull(plant) |>
     unique()
 
   if (is.null(version_colors)) {
-    versions = unique(data$version)
+    versions <- unique(data$version)
     if (!is.null(palette)) {
-      version_colors = paletteer::paletteer_d(palette, n = length(versions))
-      names(version_colors) = versions
+      version_colors <- paletteer::paletteer_d(palette, n = length(versions))
+      names(version_colors) <- versions
     } else {
-      version_colors = ggthemes::colorblind_pal()(8)[seq_along(versions) + 1]
-      names(version_colors) = versions
+      version_colors <- ggthemes::colorblind_pal()(8)[seq_along(versions) + 1]
+      names(version_colors) <- versions
     }
   }
 
-  p =
+  p <-
     data |>
     filter(eia_id == id) |>
     ggplot() +

@@ -5,14 +5,14 @@ format:
     theme:
       light: flatly
       dark: darkly
-  markdown: 
-    toc: true
+  gfm:
+    toc: false
 ---
 
-# HydroWIRES B1-data v1.4.0: Monthly and Weekly Hydropower Generation and Constraints for the United States
+# HydroWIRES B1-data v1.4.1: Monthly and Weekly Hydropower Generation and Constraints for the United States
 
 - [Overview](#overview)
-- [New in version 1.4.0](#new-in-version-140)
+- [New in version 1.4.1](#new-in-version-141)
 - [Dataset columns](#dataset-columns)
 - [Methodology](#methodology)
 - [Steps to reproduce](#steps-to-reproduce)
@@ -28,26 +28,28 @@ format:
 
 The B1 dataset provides both monthly and weekly hydropower generation targets and operational constraints (maximum and minimum generation, average daily operating range) for over 1,500 hydropower plants across the United States. The data is intended for use in energy system models including Production Cost Models (PCMs), Capacity Expansion Models (CEMs), and Resource Adequacy (RA) models.
 
-The dataset is built on the [RectifHyd v1.4.0](#rectifhyd) monthly generation estimates, which disaggregate annual EIA-923 data to monthly resolution using observed streamflow. The B1-data pipeline extends this by:
+The dataset is built on the [RectifHyd v1.4.1](#input-data-sources) monthly generation estimates, which disaggregate annual EIA-923 data to monthly resolution using observed streamflow. The B1-data pipeline extends this by:
 
 1. **Adding operational constraints** -- Deriving p_min, p_max, and ADOR parameters from 28 Pacific Northwest hydropower plants with high-quality hourly USACE generation data, then applying these parameters to all plants nationwide
 2. **Weekly disaggregation** -- Breaking monthly generation targets into 53-week resolution using daily streamflow patterns
-3. **Joining supplementary data** -- HUC4 watershed flows, PNW dam operational data (forebay, inflow, outflow), and plant metadata
+3. **Joining supplementary data** -- HUC4 watershed flows and plant metadata
 
 **Coverage:** 2001-2024, ~1,500 CONUS hydropower plants (Alaska and Hawaii excluded)
 
-**Download:** [PNNL DataHub](https://data.pnl.gov/group/478/nodes/dataset/38594) ([direct data link](https://data.pnl.gov/group/478/nodes/data-upload/38604))
+**Download:** [Zenodo](https://doi.org/10.5281/zenodo.25488072) (all versions: [10.5281/zenodo.8212660](https://doi.org/10.5281/zenodo.8212660))
 
-**Code:** <https://code.pnnl.gov/grid-hydro/B1-data>
+**Code:** <https://github.com/HydroWIRES-PNNL/B1-data>
 
-## New in version 1.4.0
+## New in version 1.4.1
 
-- **Updated through 2024**: Extended time series from 2001-2024 using final EIA-923 data
-- **Removed hydrofixr dependency**: USACE dam data is now downloaded directly from NWD web services, eliminating the need for the `hydrofixr` R package and its associated data files
-- **Code refactor**: Scripts cleaned up for better maintainability and readability
-- **Improved validation**: New validation script (6-validation.R) with diagnostic plots and version comparisons
-- **Centralized outputs**: All generated files now in `output/` directory
-- **Single output files**: Monthly and weekly data combined into one file each (previously split by year)
+- **Built on RectifHyd v1.4.1** (2001-2024) with consistent EHA FY2024 plant metadata
+- **Fixed NWD duplicate daily timestamps** that inflated weekly `n_hours` (up to 504 h) and reduced `p_avg`/`p_min`/`p_max` across 29 PNW USACE dams
+- **Clamped negative daily flows to 0**, fixing weekly energy conservation failures and `NA` weekly targets
+- **Fixed EHA join & energy-power consistency**: joined on `(eia_id, eha_ptid)` (eliminating `NA` nameplate/constraints for 11 plants), added `na.rm = TRUE` to historical median fill, and updated `target_mwh = p_avg * n_hours` after nameplate clamping
+- **Fixed weekly energy conservation & physical feasibility**: added within-month water-filling (`cap_daily_gen()`) so every day stays within `nameplate * 24` while weekly targets sum exactly to monthly targets (0.00 MWh max annual discrepancy across all 35,688 plant-years)
+- **Fixed weekly release-flow fallback logic** and leap-year (366-day) coverage check in `5b-B1-weekly.R`
+- **Expanded validation** (`6-validation.R`): added weekly physical constraint checks, `n_hours` bounds, `target_mwh == p_avg * n_hours` checks, full weekly-vs-monthly annual energy conservation, and Parquet support in `read_b1()`
+- **Reproducibility & hygiene**: deterministic `missRanger` seeds, date-coverage cache checks, explicit `US/Pacific` timezone in `4-pnw-params.R`, aligned README column documentation with actual Parquet schemas, and synced `data/gauge-inputs/flow_to_EIA_crosswalk.csv`
 
 See the [Changelog](#changelog) section for the full version history.
 
@@ -61,32 +63,39 @@ See the [Changelog](#changelog) section for the full version history.
 - `state` -- State (two-letter abbreviation)
 - `ba` -- Balancing authority area
 - `year` -- Year
-- `month` -- Month name
-- `monthi` -- Numeric month index (1-12)
-- `datetime` -- Date of the first day of the month (YYYY-MM-DD)
+- `month` -- Numeric month index (1-12)
 - `target_mwh` -- Energy target for the month (MWh)
 - `nameplate` -- Maximum plant capacity (MW)
-- `n_hours` -- Number of hours in the month
 - `p_avg` -- Average generation (MW) = target_mwh / n_hours
 - `p_min` -- Minimum generation constraint (MW)
 - `p_max` -- Maximum generation constraint (MW)
 - `ador` -- Average Daily Operating Range (MW)
-- `mode` -- Operating mode: "Run-of-River" or "Storage"
-- `western` -- Boolean: plant is in the Western US
 - `huc4` -- 4-digit Hydrologic Unit Code (zero-padded)
 - `usgs_id` -- USGS gauge associated with the HUC4
 - `huc4_flow_cfs` -- Monthly mean HUC4 streamflow (cubic feet per second)
-- `forebay_ft` -- Forebay elevation in feet (PNW plants only)
-- `inflow_cfs` -- Reservoir inflow in cfs (PNW plants only)
-- `outflow_cfs` -- Reservoir outflow in cfs (PNW plants only)
+- `datetime` -- Date of the first day of the month (YYYY-MM-DD)
+- `western` -- Boolean: plant is in the Western US
 
 ### Weekly dataset (`B1_weekly.parquet`)
 
-Same columns as monthly, plus:
-
+- `eia_id` -- EIA plant identifier
+- `huc4` -- 4-digit Hydrologic Unit Code (zero-padded)
+- `usgs_id` -- USGS gauge associated with the HUC4
+- `plant` -- Plant name
+- `state` -- State (two-letter abbreviation)
+- `year` -- Year
 - `jweek` -- Week index (1-53)
 - `week_start` -- Start date of the week (YYYY-MM-DD)
-- `n_hours` -- Number of hours in the week (typically 168)
+- `n_hours` -- Number of hours in the week (168 for weeks 1-52; 24 or 48 for week 53)
+- `target_mwh` -- Energy target for the week (MWh)
+- `nameplate` -- Maximum plant capacity (MW)
+- `p_avg` -- Average generation (MW) = target_mwh / n_hours
+- `p_min` -- Minimum generation constraint (MW)
+- `p_max` -- Maximum generation constraint (MW)
+- `ador` -- Average Daily Operating Range (MW)
+- `huc4_flow_cfs` -- Weekly mean proxy streamflow (cubic feet per second)
+- `datetime` -- Start date of the week (YYYY-MM-DD)
+- `western` -- Boolean: plant is in the Western US
 
 
 ## Methodology
@@ -163,18 +172,16 @@ The following USACE dams in the Pacific Northwest provide hourly generation data
 ### 1. Clone this repository
 
 ```bash
-git clone https://code.pnnl.gov/grid-hydro/B1-data.git
+git clone https://github.com/HydroWIRES-PNNL/B1-data.git
 cd B1-data
 ```
 
 ### 2. Download required input data
 
-Place the following files in the `data/` directory (see [Required input data](#required-input-data) for full details):
+Place the following files in the `data/` directory (see [Required input data](#required-input-data) for full details; `data/RectifHyd_v1.4.1.parquet` and crosswalks are already included in this repository):
 
-- **RectifHyd v1.4.0**: `data/RectifHyd_v1.4.0.csv`
 - **EHA FY2024 database**: `data/ORNL_EHAHydroPlant_PublicFY2024.xlsx`
 - **HILARRI v3 database**: `data/HILARRI_v3/` (unzipped)
-- **Flow-EIA crosswalk**: `data/gauge-inputs/flow_to_EIA_crosswalk.csv`
 - **ResOpsUS time series**: `data/ResOpsUS/time_series_all/`
 
 ### 3. Install R dependencies
@@ -202,17 +209,16 @@ All scripts can also be run from within R using `source('script-name.R')`.
 
 ### 5. Review outputs
 
-Final datasets will be in `output/B1_data_1.4.0/`. See [Output directory structure](#output-directory-structure).
+Final datasets will be in `output/B1_data_1.4.1/`. See [Output directory structure](#output-directory-structure).
 
 
 ## Required input data
 
 ### Static datasets (downloaded once)
 
-- **RectifHyd** (v1.4.0)
-  - Monthly hydropower generation estimates for ~1,500 plants (2001-2024). This is the primary generation input.
-  - Location: `data/RectifHyd_v1.4.0.csv`
-  - Download: [PNNL DataHub](https://data.pnl.gov/group/478/nodes/dataset/38450)
+- **RectifHyd** (v1.4.1)
+  - Monthly hydropower generation estimates for ~1,500 plants (2001-2024). This is the primary generation input, included directly in this repository as compressed Parquet.
+  - Location: `data/RectifHyd_v1.4.1.parquet` (included in repository)
 - **EHA** (FY2024)
   - Existing Hydropower Assets database from ORNL. Provides plant metadata including nameplate capacity, operating mode (Run-of-River vs Storage), balancing authority, state, and HUC codes.
   - Location: `data/ORNL_EHAHydroPlant_PublicFY2024.xlsx`
@@ -229,7 +235,7 @@ Final datasets will be in `output/B1_data_1.4.0/`. See [Output directory structu
 ### Crosswalk and mapping files (included in repository)
 
 - `data/eia_huc4.csv` -- Crosswalk between EIA plant IDs and HUC4 watershed codes
-- `data/USGS_Streamgage_huc4.csv` -- Representative USGS gauge for each HUC4 watershed
+- `data/USGS_Streamgage_HUC4.csv` -- Representative USGS gauge for each HUC4 watershed
 - `data/gauge-inputs/flow_to_EIA_crosswalk.csv` -- Manually curated mapping of EIA plant IDs to preferred streamflow gauge stations and data sources
 
 ### Data downloaded at runtime
@@ -249,7 +255,7 @@ The following data is downloaded automatically by pipeline scripts and cached lo
 ## Processing pipeline
 
 - **Step 1** -- `1-huc4-streamflow.R`: Download USGS daily streamflow from HUC4 representative gauges. Impute missing values across gauges using `missRanger`.
-  - Inputs: `data/eia_huc4.csv`, `data/USGS_Streamgage_huc4.csv`
+  - Inputs: `data/eia_huc4.csv`, `data/USGS_Streamgage_HUC4.csv`
   - Output: `output/huc4_average_flows_imputed.csv`
 - **Step 2** -- `2-gauge-streamflow.R`: Download plant-specific flow data from 8 sources (USGS, CDEC, RISE, CDSS, PNH, MBH, NWD, ResOpsUS). Impute gaps with `missRanger`.
   - Inputs: `data/gauge-inputs/flow_to_EIA_crosswalk.csv`
@@ -259,13 +265,13 @@ The following data is downloaded automatically by pipeline scripts and cached lo
   - Outputs: `output/pnw_hourly_power.csv`, `output/pnw_daily_data.csv`
 - **Step 4** -- `4-pnw-params.R`: Analyze PNW hourly power data to derive max/min/ADOR constraint parameters by mode (monthly and weekly).
   - Inputs: `output/pnw_hourly_power.csv`, EHA database
-  - Outputs: `output/PNW_28_max_min_ador_parameters.csv`, `output/PNW_28_max_min_ador_parameters_WEEKLY_BASED.csv`, `output/USACE_weekly_parameters_28.csv`
-- **Step 5a** -- `5a-B1-monthly.R`: Combine RectifHyd monthly generation with EHA metadata and PNW-derived constraints. Join HUC4 flows and PNW dam data.
-  - Inputs: `data/RectifHyd_v1.4.0.csv`, EHA, PNW params, HUC4 flows, PNW daily data
-  - Output: `output/B1_data_1.4.0/B1_monthly.parquet`
+  - Outputs: `output/PNW_28_max_min_ador_parameters.csv`, `output/PNW_28_max_min_ador_parameters_WEEKLY_BASED.csv`
+- **Step 5a** -- `5a-B1-monthly.R`: Combine RectifHyd monthly generation with EHA metadata and PNW-derived constraints. Join HUC4 flows.
+  - Inputs: `data/RectifHyd_v1.4.1.parquet`, EHA, PNW params, HUC4 flows
+  - Output: `output/B1_data_1.4.1/B1_monthly.parquet`
 - **Step 5b** -- `5b-B1-weekly.R`: Disaggregate monthly targets to weekly using daily flow patterns. Apply weekly constraint parameters.
   - Inputs: Monthly B1, gauge flows, HUC4 flows, weekly PNW params
-  - Output: `output/B1_data_1.4.0/B1_weekly.parquet`
+  - Output: `output/B1_data_1.4.1/B1_weekly.parquet`
 - **Step 6** -- `6-validation.R`: Validate outputs through integrity checks, comparisons with RectifHyd source and previous B1 versions.
   - Inputs: B1 monthly/weekly, RectifHyd, previous versions
   - Outputs: `output/validation_report.txt`, `output/validation_plots/`
@@ -280,8 +286,7 @@ output/
 ├── pnw_daily_data.csv                           # PNW daily dam data (from step 3)
 ├── PNW_28_max_min_ador_parameters.csv           # Monthly PNW parameters (from step 4)
 ├── PNW_28_max_min_ador_parameters_WEEKLY_BASED.csv  # Weekly PNW parameters (from step 4)
-├── USACE_weekly_parameters_28.csv               # USACE weekly targets (from step 4)
-├── B1_data_1.4.0/
+├── B1_data_1.4.1/
 │   ├── B1_monthly.parquet                           # Final monthly dataset
 │   └── B1_weekly.parquet                            # Final weekly dataset
 ├── validation_report.txt                        # Validation summary
@@ -318,6 +323,7 @@ R dependencies are managed with `renv`. After cloning, run `renv::restore()` to 
 ### GridView conversion (Python)
 
 The `gridview-inputs/` directory contains Python scripts to convert B1 datasets into GridView PCM input format:
+
 - `monthly_GV_Format.py` -- Converts monthly B1 data
 - `weekly_GV_Format.py` -- Converts weekly B1 data
 - Uses crosswalk file: `gridview_to_EIA_ID_v2.csv`
@@ -347,7 +353,7 @@ The `gridview-inputs/` directory contains Python scripts to convert B1 datasets 
 
 - [RectifHydPlus v1.1](https://hydrosource.ornl.gov/data/datasets/rectifhydplus_v1-1/) -- Alternative monthly hydropower generation dataset from ORNL covering ~593 plants (>10 MW) from 1980-2019. Uses additional data sources including DayFlow simulated streamflow, ISTARF reservoir simulation, and direct EIA spreadsheet reading. See [Turner 2025](https://www.nature.com/articles/s41597-025-05323-y).
 - [HESC v2](https://hydrosource.ornl.gov/) -- Hydropower Energy Storage Capacity dataset from ORNL, providing energy storage estimates for US hydropower reservoirs.
-- [PUDL](https://catalyst.coop/pudl/) -- Public Utility Data Liberation project, providing cleaned and standardized EIA data as Parquet files. Used in B1-data v2.0.
+- [PUDL](https://catalyst.coop/pudl/) -- Public Utility Data Liberation project, providing cleaned and standardized EIA data as Parquet files.
 
 ### Other versions of B1-data
 - [B1-data v1.3](https://zenodo.org/records/13351949) 
@@ -368,6 +374,14 @@ The `gridview-inputs/` directory contains Python scripts to convert B1 datasets 
 
 
 ## Changelog
+
+**Version 1.4.1** (Dec 2026)
+
+- Bug fix release for 2001-2024 built on RectifHyd v1.4.1
+- Fixed NWD duplicate daily timestamps causing inflated weekly `n_hours` for 29 PNW dams
+- Clamped negative daily flows to 0, fixing weekly energy conservation and `NA` targets
+- Fixed EHA join (eliminating `NA` constraints for 11 plants), historical median fill, and `target_mwh == p_avg * n_hours` consistency
+- Fixed weekly release-flow fallback logic, leap-year check, and expanded `6-validation.R`
 
 **Version 1.4.0** (Jan 2026)
 
@@ -406,7 +420,7 @@ Copyright (c) 2024, Pacific Northwest National Laboratory. All rights reserved.
 
 If you use this dataset, please cite:
 
-> Bracken, C., Broman, D. & Voisin, N. (2026). HydroWIRES B1-data: Monthly and Weekly Hydropower Generation and Constraint Data (Version 1.4.0) [Data set]. PNNL DataHub. <https://data.pnl.gov/group/478/nodes/dataset/38594>
+> Bracken, C., Broman, D. & Voisin, N. (2026). HydroWIRES B1-data: Monthly and Weekly Hydropower Generation and Constraint Data (Version 1.4.1) [Data set]. Zenodo. <https://doi.org/10.5281/zenodo.25488072>
 
 
 ## Authors 

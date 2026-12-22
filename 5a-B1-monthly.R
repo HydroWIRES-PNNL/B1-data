@@ -14,18 +14,17 @@
 #   3. Use observed USACE data where available
 #
 # Inputs:
-#   - data/RectifHyd_v1.4.0.csv: Monthly hydropower generation data
+#   - data/RectifHyd_v1.4.1.parquet: Monthly hydropower generation data (included in repo)
 #   - data/ORNL_EHAHydroPlant_PublicFY2024.xlsx: Plant metadata and modes
 #   - output/PNW_28_max_min_ador_parameters.csv: Parameter values from 4-pnw-params.R
 #   - data/eia_huc4.csv: EIA to huc4 crosswalk
 #   - output/huc4_average_flows_imputed.csv: huc4 streamflow data from 1-huc4-streamflow.R
-#   - output/pnw_daily_data.csv: PNW dam operational data from 3-hydropower.R
-#
 #
 # Authors: Cameron Bracken (cameron.bracken@pnnl.gov)
 #
 # Version History:
-#   1.4 Update - Jan 2026 - Cameron Bracken
+#   1.4.0 Update - Jan 2026 - Cameron Bracken
+#   1.4.1 Bug Fix - Dec 2026 - Fix EHA join, median(na.rm=TRUE), target_mwh consistency, sorting
 # ==============================================================================
 
 # %% Libraries
@@ -33,7 +32,7 @@ library(conflicted)
 conflicted::conflicts_prefer(dplyr::filter)
 library(tidyverse)
 library(glue)
-s = glue::glue
+s <- glue::glue
 # for writing parquet files
 library(arrow)
 
@@ -47,33 +46,33 @@ options(
 
 
 # %% Configuration
-start_year = 2001
-end_year = 2024
-output_prefix = "B1_data"
-version = "1.4.0"
+start_year <- 2001
+end_year <- 2024
+output_prefix <- "B1_data"
+version <- "1.4.1"
 
 # Input paths
-rectifhyd_file = "data/RectifHyd_v1.4.0.csv"
-eha_file = "data/ORNL_EHAHydroPlant_PublicFY2024.xlsx"
-eia_huc4_file = "data/eia_huc4.csv"
-huc4_flows_file = "output/huc4_average_flows_imputed.csv"
-pnw_params_file = "output/PNW_28_max_min_ador_parameters.csv"
+rectifhyd_file <- "data/RectifHyd_v1.4.1.parquet"
+eha_file <- "data/ORNL_EHAHydroPlant_PublicFY2024.xlsx"
+eia_huc4_file <- "data/eia_huc4.csv"
+huc4_flows_file <- "output/huc4_average_flows_imputed.csv"
+pnw_params_file <- "output/PNW_28_max_min_ador_parameters.csv"
 
 # Output paths
-output_dir = "output"
-b1_dir = file.path(output_dir, paste0(output_prefix, "_", version))
+output_dir <- "output"
+b1_dir <- file.path(output_dir, paste0(output_prefix, "_", version))
 
 # Final output name
-b1_monthly_fn = file.path(b1_dir, "B1_monthly.parquet")
+b1_monthly_fn <- file.path(b1_dir, "B1_monthly.parquet")
 
 # Create directories
 dir.create(output_dir, showWarnings = FALSE)
 dir.create(b1_dir, showWarnings = FALSE, recursive = TRUE)
 
 # %% Calculate hours per month
-hours_per_month =
+hours_per_month <-
   tibble(
-    date = seq(ISOdate(2001, 1, 1), to = ISOdate(end_year, 12, 31), by = "day")
+    date = seq(ISOdate(start_year, 1, 1), to = ISOdate(end_year, 12, 31), by = "day")
   ) |>
   mutate(
     date = lubridate::date(date),
@@ -87,40 +86,48 @@ hours_per_month =
   select(year, month, n_hours)
 
 # %% Load EHA metadata
-HS =
+HS <-
   readxl::read_xlsx(eha_file, sheet = "Operational") |>
   select(
     eha_ptid = EHA_PtID,
-    plant = PtName,
     eia_id = EIA_PtID,
     nameplate_mw = CH_MW,
     ba = BACode
-  )
+  ) |>
+  mutate(eia_id = as.integer(eia_id)) |>
+  filter(!is.na(eia_id)) |>
+  distinct(eia_id, eha_ptid, .keep_all = TRUE)
 
 # %% Load crosswalks and flow data
-eia_and_huc4 =
+eia_and_huc4 <-
   read_csv(eia_huc4_file, show_col_types = FALSE, progress = FALSE) |>
   rename_all(tolower)
 
-all_flows =
+all_flows <-
   read_csv(huc4_flows_file, show_col_types = FALSE, progress = FALSE)
 
-all_flows_monthly =
+all_flows_monthly <-
   all_flows |>
   group_by(year, month, huc4, usgs_id) |>
   summarise(av_flow_cfs = mean(av_flow_cfs), .groups = "drop")
 
 # %% Load RectifHyd data
-rectifhyd =
-  read_csv(rectifhyd_file, show_col_types = FALSE, progress = FALSE) |>
-  mutate(month = monthi)
+rectifhyd <-
+  read_parquet(rectifhyd_file) |>
+  mutate(
+    eia_id = as.integer(eia_id),
+    month = monthi
+  )
 
 # %% Prepare monthly targets
-monthly_targets =
+monthly_targets <-
   rectifhyd |>
   rename(rectifhyd_nameplate_mw = nameplate_mw) |>
-  left_join(HS, by = join_by(eia_id, eha_ptid, plant)) |>
-  mutate(target_mwh = recommended_mwh) |>
+  left_join(HS, by = join_by(eia_id, eha_ptid)) |>
+  mutate(
+    nameplate_mw = coalesce(nameplate_mw, rectifhyd_nameplate_mw),
+    target_mwh = recommended_mwh
+  ) |>
   select(
     eia_id,
     plant,
@@ -135,30 +142,33 @@ monthly_targets =
   left_join(hours_per_month, by = c("year", "month")) |>
   mutate(target_mwh = if_else(target_mwh < 0, 0, target_mwh)) |>
   mutate(p_avg = target_mwh / n_hours) |>
-  mutate(p_avg = if_else(p_avg > nameplate_mw, nameplate_mw, p_avg))
+  mutate(
+    p_avg = if_else(p_avg > nameplate_mw, nameplate_mw, p_avg),
+    target_mwh = p_avg * n_hours
+  )
 
 # %% Calculate replacement data for missing values
-replacement_data =
+replacement_data <-
   monthly_targets |>
   group_by(eia_id, month) |>
-  summarise(p_avg_ = median(p_avg), .groups = "drop") |>
+  summarise(p_avg_ = median(p_avg, na.rm = TRUE), .groups = "drop") |>
   ungroup()
 
 # %% Fill missing plant-year-month combinations
-eia_ids =
+eia_ids <-
   monthly_targets |>
   pull(eia_id) |>
   unique()
 
-full_frame =
+full_frame <-
   expand.grid(
     month = 1:12,
-    year = 2001:end_year,
+    year = start_year:end_year,
     eia_id = eia_ids
   ) |>
   as_tibble()
 
-monthly_targets_filled =
+monthly_targets_filled <-
   monthly_targets |>
   select(eia_id, eha_ptid, plant, state, nameplate_mw, ba) |>
   unique() |>
@@ -187,7 +197,7 @@ monthly_targets_filled =
   filter(!state %in% c("AK", "HI"))
 
 # %% Load plant modes
-modes =
+modes <-
   readxl::read_xlsx(eha_file, sheet = "Operational") |>
   select(eia_id = EIA_PtID, mode = Mode) |>
   filter(!is.na(eia_id)) |>
@@ -196,7 +206,7 @@ modes =
   unique()
 
 # %% Load PNW parameters and calculate mode averages
-mma_params_general =
+mma_params_general <-
   read_csv(pnw_params_file, show_col_types = FALSE, progress = FALSE) |>
   left_join(modes, by = join_by(eia_id)) |>
   group_by(mode) |>
@@ -206,12 +216,12 @@ mma_params_general =
     ador_param = mean(ador_param)
   )
 
-mma_params_pnw =
+mma_params_pnw <-
   read_csv(pnw_params_file, show_col_types = FALSE, progress = FALSE) |>
   select(-dam)
 
 # %% Apply parameters and calculate constraints
-monthly_final =
+monthly_final <-
   bind_rows(
     monthly_targets_filled |>
       left_join(modes, by = "eia_id") |>
@@ -261,12 +271,15 @@ monthly_final |>
       FALSE
     )
   ) |>
-  arrange(-Western) |>
   janitor::clean_names(parsing_option = 3) |>
+  arrange(eia_id, datetime) |>
   write_parquet(b1_monthly_fn)
 
+# Bundle source RectifHyd Parquet alongside B1 outputs for self-contained releases
+file.copy(rectifhyd_file, file.path(b1_dir, basename(rectifhyd_file)), overwrite = TRUE)
+
 # %% Diagnostic plots
-b1_monthly = read_parquet(b1_monthly_fn)
+b1_monthly <- read_parquet(b1_monthly_fn)
 
 b1_monthly |>
   filter(western) |>

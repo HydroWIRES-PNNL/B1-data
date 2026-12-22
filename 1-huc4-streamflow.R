@@ -28,7 +28,7 @@ library(conflicted)
 conflicted::conflicts_prefer(dplyr::filter)
 library(tidyverse)
 library(glue)
-s = glue::glue
+s <- glue::glue
 library(paletteer)
 
 source('utilities.R')
@@ -43,24 +43,25 @@ library(dataRetrieval)
 library(missRanger)
 
 # %% Configuration
-start_year = 2001
-end_year = 2024
+start_year <- 2001
+end_year <- 2024
+seed <- 42
 
 # Input paths
-eia_huc4_file = "data/eia_huc4.csv"
-usgs_streamgage_file = "data/USGS_Streamgage_huc4.csv"
-usgs_cache_dir = "data/usgs"
+eia_huc4_file <- "data/eia_huc4.csv"
+usgs_streamgage_file <- "data/USGS_Streamgage_HUC4.csv"
+usgs_cache_dir <- "data/usgs"
 
 # Output paths
-output_dir = "output"
-output_file = "output/huc4_average_flows_imputed.csv"
+output_dir <- "output"
+output_file <- "output/huc4_average_flows_imputed.csv"
 
 # %% Load EIA to huc4 crosswalk
-eia_and_huc4 =
+eia_and_huc4 <-
   read_csv(eia_huc4_file, show_col_types = FALSE)
 
 # %% Download USGS daily flow data
-huc4_average_flows =
+huc4_average_flows <-
   usgs_streamgage_file |>
   read_csv(show_col_types = FALSE) |>
   filter(!is.na(StreamGage_FEA1)) |>
@@ -69,59 +70,53 @@ huc4_average_flows =
   pmap_dfr(\(huc4, usgs_id) {
     message(usgs_id)
 
-    gauge_fn = file.path(usgs_cache_dir, sprintf("%s.csv", usgs_id))
+    gauge_fn <- file.path(usgs_cache_dir, sprintf("%s.csv", usgs_id))
 
-    if (!file.exists(gauge_fn)) {
-      dir.create(usgs_cache_dir, showWarnings = FALSE)
-
-      data_dl =
-        dataRetrieval::readNWISdata(
-          sites = usgs_id,
-          service = "dv",
-          parameterCd = "00060",
-          asDateTime = FALSE,
-          startDate = sprintf("%s-01-01", start_year),
-          endDate = sprintf("%s-12-31", end_year)
-        )
-
-      gauge_flow =
-        data_dl |>
-        as_tibble() |>
-        select(
-          av_flow_cfs = X_00060_00003,
-          date = dateTime
-        ) |>
-        mutate(
-          day = day(date),
-          month = month(date),
-          year = year(date)
-        ) |>
-        group_by(day, month, year) |>
-        summarise(
-          av_flow_cfs = mean(av_flow_cfs, na.rm = TRUE),
-          .groups = "drop"
-        ) |>
-        mutate(huc4 = as.character(!!huc4), usgs_id = !!usgs_id)
-
-      write_csv(gauge_flow, gauge_fn, progress = FALSE)
-    } else {
-      gauge_flow = read_csv(
+    use_cache <- FALSE
+    if (file.exists(gauge_fn)) {
+      gauge_cached <- read_csv(
         gauge_fn,
         progress = FALSE,
         show_col_types = FALSE,
         col_types = "ddddcc"
       )
+      use_cache <- nrow(gauge_cached) > 0 && max(gauge_cached$year, na.rm = TRUE) >= end_year
     }
-    gauge_flow
+
+    if (!use_cache) {
+      dir.create(usgs_cache_dir, showWarnings = FALSE)
+
+      gauge_flow =
+        get_usgs(
+          site_no = str_pad(as.character(usgs_id), width = 8, side = "left", pad = "0"),
+          date_start = sprintf("%s-01-01", start_year),
+          date_end = sprintf("%s-12-31", end_year)
+        ) |>
+        rename(av_flow_cfs = value) |>
+        mutate(
+          day = day(date),
+          month = month(date),
+          year = year(date)
+        ) |>
+        select(day, month, year, av_flow_cfs) |>
+        mutate(huc4 = as.character(!!huc4), usgs_id = !!usgs_id)
+
+      write_csv(gauge_flow, gauge_fn, progress = FALSE)
+    } else {
+      gauge_flow <- gauge_cached
+    }
+    gauge_flow |>
+      filter(year >= start_year, year <= end_year) |>
+      mutate(av_flow_cfs = if_else(av_flow_cfs < 0, 0, av_flow_cfs))
   })
 
 # %% Format huc4 codes
-all_flows =
+all_flows <-
   huc4_average_flows |>
   mutate(huc4 = if_else(nchar(huc4) == 3, paste0(0, huc4), huc4))
 
 # %% Impute missing flow data
-all_flows_wide =
+all_flows_wide <-
   all_flows |>
   distinct(year, month, day, huc4, usgs_id, .keep_all = TRUE) |>
   pivot_wider(
@@ -130,16 +125,17 @@ all_flows_wide =
     values_from = av_flow_cfs
   )
 
-ymd_label =
+ymd_label <-
   all_flows_wide |>
   select(year, month, day)
 
-all_flow_wide_imputed =
+set.seed(seed)
+all_flow_wide_imputed <-
   all_flows_wide |>
   select(-year, -month, -day) |>
-  missRanger()
+  missRanger(num.trees = 100, maxiter = 3, pmm.k = 3, seed = seed)
 
-all_flow_imputed =
+all_flow_imputed <-
   ymd_label |>
   bind_cols(all_flow_wide_imputed) |>
   pivot_longer(
