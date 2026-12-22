@@ -16,7 +16,7 @@
 # Inputs:
 #   - output/B1_data_<version>/B1_monthly.parquet: Monthly B1 output from 5a-B1-monthly.R
 #   - output/B1_data_<version>/B1_weekly.parquet: Weekly B1 output from 5b-B1-weekly.R
-#   - data/RectifHyd_v<version>.csv: Source RectifHyd data
+#   - data/RectifHyd_v<rectifhyd_version>.parquet: Source RectifHyd data (included in repo)
 #   - previous_versions/B1_data_*: Previous versions (optional)
 #
 # Outputs:
@@ -46,6 +46,7 @@ options(
 
 # %% Configuration and paths
 version <- "1.4.1"
+rectifhyd_version <- "1.4.1"
 output_dir <- "output"
 b1_dir <- file.path(output_dir, paste0("B1_data_", version))
 validation_dir <- file.path(output_dir, "validation_plots")
@@ -56,7 +57,7 @@ dir.create(validation_dir, showWarnings = FALSE, recursive = TRUE)
 # Input paths
 b1_monthly_file <- file.path(b1_dir, "B1_monthly.parquet")
 b1_weekly_file <- file.path(b1_dir, "B1_weekly.parquet")
-rectifhyd_file <- paste0("data/RectifHyd_v", version, ".csv")
+rectifhyd_file <- paste0("data/RectifHyd_v", rectifhyd_version, ".parquet")
 
 # Output paths
 report_file <- file.path(output_dir, "validation_report.txt")
@@ -65,7 +66,9 @@ report_file <- file.path(output_dir, "validation_report.txt")
 message("Loading B1 data...")
 b1_monthly <- read_parquet(b1_monthly_file) |> mutate(datetime = as.Date(datetime))
 b1_weekly <- read_parquet(b1_weekly_file) |> mutate(datetime = as.Date(datetime))
-rectifhyd <- read_csv(rectifhyd_file) |> rename(datetime = date)
+rectifhyd <- read_parquet(rectifhyd_file) |>
+  rename(datetime = date) |>
+  mutate(datetime = as.Date(datetime))
 
 # %% Initialize validation report
 report <- c(
@@ -244,7 +247,7 @@ report <- c(
 )
 
 # %% Section 3: Comparison with RectifHyd
-report <- c(report, sprintf("3. COMPARISON WITH RECTIFHYD v%s", version), "")
+report <- c(report, sprintf("3. COMPARISON WITH RECTIFHYD v%s", rectifhyd_version), "")
 
 # Join B1 monthly with RectifHyd
 comparison <-

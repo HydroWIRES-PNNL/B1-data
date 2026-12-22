@@ -14,7 +14,7 @@
 #   3. Use observed USACE data where available
 #
 # Inputs:
-#   - data/RectifHyd_v1.4.1.csv: Monthly hydropower generation data
+#   - data/RectifHyd_v1.4.1.parquet: Monthly hydropower generation data (included in repo)
 #   - data/ORNL_EHAHydroPlant_PublicFY2024.xlsx: Plant metadata and modes
 #   - output/PNW_28_max_min_ador_parameters.csv: Parameter values from 4-pnw-params.R
 #   - data/eia_huc4.csv: EIA to huc4 crosswalk
@@ -52,7 +52,7 @@ output_prefix <- "B1_data"
 version <- "1.4.1"
 
 # Input paths
-rectifhyd_file <- "data/RectifHyd_v1.4.1.csv"
+rectifhyd_file <- "data/RectifHyd_v1.4.1.parquet"
 eha_file <- "data/ORNL_EHAHydroPlant_PublicFY2024.xlsx"
 eia_huc4_file <- "data/eia_huc4.csv"
 huc4_flows_file <- "output/huc4_average_flows_imputed.csv"
@@ -113,7 +113,7 @@ all_flows_monthly <-
 
 # %% Load RectifHyd data
 rectifhyd <-
-  read_csv(rectifhyd_file, show_col_types = FALSE, progress = FALSE) |>
+  read_parquet(rectifhyd_file) |>
   mutate(
     eia_id = as.integer(eia_id),
     month = monthi
@@ -274,6 +274,9 @@ monthly_final |>
   janitor::clean_names(parsing_option = 3) |>
   arrange(eia_id, datetime) |>
   write_parquet(b1_monthly_fn)
+
+# Bundle source RectifHyd Parquet alongside B1 outputs for self-contained releases
+file.copy(rectifhyd_file, file.path(b1_dir, basename(rectifhyd_file)), overwrite = TRUE)
 
 # %% Diagnostic plots
 b1_monthly <- read_parquet(b1_monthly_fn)

@@ -43,9 +43,9 @@ extends this by:
 **Coverage:** 2001-2024, \~1,500 CONUS hydropower plants (Alaska and
 Hawaii excluded)
 
-**Download:** [PNNL
-DataHub](https://data.pnl.gov/group/478/nodes/dataset/38594) ([direct
-data link](https://data.pnl.gov/group/478/nodes/data-upload/38604))
+**Download:** [Zenodo](https://doi.org/10.5281/zenodo.25488072) (all
+versions:
+[10.5281/zenodo.8212660](https://doi.org/10.5281/zenodo.8212660))
 
 **Code:** <https://code.pnnl.gov/grid-hydro/B1-data>
 
@@ -218,12 +218,12 @@ cd B1-data
 ### 2. Download required input data
 
 Place the following files in the `data/` directory (see [Required input
-data](#required-input-data) for full details):
+data](#required-input-data) for full details;
+`data/RectifHyd_v1.4.1.parquet` and crosswalks are already included in
+this repository):
 
-- **RectifHyd v1.4.1**: `data/RectifHyd_v1.4.1.csv`
 - **EHA FY2024 database**: `data/ORNL_EHAHydroPlant_PublicFY2024.xlsx`
 - **HILARRI v3 database**: `data/HILARRI_v3/` (unzipped)
-- **Flow-EIA crosswalk**: `data/gauge-inputs/flow_to_EIA_crosswalk.csv`
 - **ResOpsUS time series**: `data/ResOpsUS/time_series_all/`
 
 ### 3. Install R dependencies
@@ -262,10 +262,9 @@ structure](#output-directory-structure).
 
 - **RectifHyd** (v1.4.1)
   - Monthly hydropower generation estimates for \~1,500 plants
-    (2001-2024). This is the primary generation input.
-  - Location: `data/RectifHyd_v1.4.1.csv`
-  - Download: [PNNL
-    DataHub](https://data.pnl.gov/group/478/nodes/dataset/38450)
+    (2001-2024). This is the primary generation input, included directly
+    in this repository as compressed Parquet.
+  - Location: `data/RectifHyd_v1.4.1.parquet` (included in repository)
 - **EHA** (FY2024)
   - Existing Hydropower Assets database from ORNL. Provides plant
     metadata including nameplate capacity, operating mode (Run-of-River
@@ -345,7 +344,7 @@ cached locally:
     `output/PNW_28_max_min_ador_parameters_WEEKLY_BASED.csv`
 - **Step 5a** -- `5a-B1-monthly.R`: Combine RectifHyd monthly generation
   with EHA metadata and PNW-derived constraints. Join HUC4 flows.
-  - Inputs: `data/RectifHyd_v1.4.1.csv`, EHA, PNW params, HUC4 flows
+  - Inputs: `data/RectifHyd_v1.4.1.parquet`, EHA, PNW params, HUC4 flows
   - Output: `output/B1_data_1.4.1/B1_monthly.parquet`
 - **Step 5b** -- `5b-B1-weekly.R`: Disaggregate monthly targets to
   weekly using daily flow patterns. Apply weekly constraint parameters.
@@ -564,8 +563,7 @@ If you use this dataset, please cite:
 
 > Bracken, C., Broman, D. & Voisin, N. (2026). HydroWIRES B1-data:
 > Monthly and Weekly Hydropower Generation and Constraint Data (Version
-> 1.4.1) \[Data set\]. PNNL DataHub.
-> <https://data.pnl.gov/group/478/nodes/dataset/38594>
+> 1.4.1) \[Data set\]. Zenodo. <https://doi.org/10.5281/zenodo.25488072>
 
 ## Authors
 

@@ -2414,7 +2414,7 @@ vertical-align: -.125em;
 <li><strong>Joining supplementary data</strong> – HUC4 watershed flows and plant metadata</li>
 </ol>
 <p><strong>Coverage:</strong> 2001-2024, ~1,500 CONUS hydropower plants (Alaska and Hawaii excluded)</p>
-<p><strong>Download:</strong> <a href="https://data.pnl.gov/group/478/nodes/dataset/38594">PNNL DataHub</a> (<a href="https://data.pnl.gov/group/478/nodes/data-upload/38604">direct data link</a>)</p>
+<p><strong>Download:</strong> <a href="https://doi.org/10.5281/zenodo.25488072">Zenodo</a> (all versions: <a href="https://doi.org/10.5281/zenodo.8212660">10.5281/zenodo.8212660</a>)</p>
 <p><strong>Code:</strong> <a href="https://code.pnnl.gov/grid-hydro/B1-data" class="uri">https://code.pnnl.gov/grid-hydro/B1-data</a></p>
 </section>
 <section id="new-in-version-1.4.1" class="level2">
@@ -2553,12 +2553,10 @@ ador  = ador_param * (p_max - p_min)</code></pre>
 </section>
 <section id="download-required-input-data" class="level3">
 <h3 class="anchored" data-anchor-id="download-required-input-data">2. Download required input data</h3>
-<p>Place the following files in the <code>data/</code> directory (see <a href="#required-input-data">Required input data</a> for full details):</p>
+<p>Place the following files in the <code>data/</code> directory (see <a href="#required-input-data">Required input data</a> for full details; <code>data/RectifHyd_v1.4.1.parquet</code> and crosswalks are already included in this repository):</p>
 <ul>
-<li><strong>RectifHyd v1.4.1</strong>: <code>data/RectifHyd_v1.4.1.csv</code></li>
 <li><strong>EHA FY2024 database</strong>: <code>data/ORNL_EHAHydroPlant_PublicFY2024.xlsx</code></li>
 <li><strong>HILARRI v3 database</strong>: <code>data/HILARRI_v3/</code> (unzipped)</li>
-<li><strong>Flow-EIA crosswalk</strong>: <code>data/gauge-inputs/flow_to_EIA_crosswalk.csv</code></li>
 <li><strong>ResOpsUS time series</strong>: <code>data/ResOpsUS/time_series_all/</code></li>
 </ul>
 </section>
@@ -2591,9 +2589,8 @@ ador  = ador_param * (p_max - p_min)</code></pre>
 <ul>
 <li><strong>RectifHyd</strong> (v1.4.1)
 <ul>
-<li>Monthly hydropower generation estimates for ~1,500 plants (2001-2024). This is the primary generation input.</li>
-<li>Location: <code>data/RectifHyd_v1.4.1.csv</code></li>
-<li>Download: <a href="https://data.pnl.gov/group/478/nodes/dataset/38450">PNNL DataHub</a></li>
+<li>Monthly hydropower generation estimates for ~1,500 plants (2001-2024). This is the primary generation input, included directly in this repository as compressed Parquet.</li>
+<li>Location: <code>data/RectifHyd_v1.4.1.parquet</code> (included in repository)</li>
 </ul></li>
 <li><strong>EHA</strong> (FY2024)
 <ul>
@@ -2663,7 +2660,7 @@ ador  = ador_param * (p_max - p_min)</code></pre>
 </ul></li>
 <li><strong>Step 5a</strong> – <code>5a-B1-monthly.R</code>: Combine RectifHyd monthly generation with EHA metadata and PNW-derived constraints. Join HUC4 flows.
 <ul>
-<li>Inputs: <code>data/RectifHyd_v1.4.1.csv</code>, EHA, PNW params, HUC4 flows</li>
+<li>Inputs: <code>data/RectifHyd_v1.4.1.parquet</code>, EHA, PNW params, HUC4 flows</li>
 <li>Output: <code>output/B1_data_1.4.1/B1_monthly.parquet</code></li>
 </ul></li>
 <li><strong>Step 5b</strong> – <code>5b-B1-weekly.R</code>: Disaggregate monthly targets to weekly using daily flow patterns. Apply weekly constraint parameters.
@@ -2830,7 +2827,7 @@ ador  = ador_param * (p_max - p_min)</code></pre>
 <h2 class="anchored" data-anchor-id="citation">Citation</h2>
 <p>If you use this dataset, please cite:</p>
 <blockquote class="blockquote">
-<p>Bracken, C., Broman, D. &amp; Voisin, N. (2026). HydroWIRES B1-data: Monthly and Weekly Hydropower Generation and Constraint Data (Version 1.4.1) [Data set]. PNNL DataHub. <a href="https://data.pnl.gov/group/478/nodes/dataset/38594" class="uri">https://data.pnl.gov/group/478/nodes/dataset/38594</a></p>
+<p>Bracken, C., Broman, D. &amp; Voisin, N. (2026). HydroWIRES B1-data: Monthly and Weekly Hydropower Generation and Constraint Data (Version 1.4.1) [Data set]. Zenodo. <a href="https://doi.org/10.5281/zenodo.25488072" class="uri">https://doi.org/10.5281/zenodo.25488072</a></p>
 </blockquote>
 </section>
 <section id="authors" class="level2">
