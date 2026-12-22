@@ -462,6 +462,7 @@ datasets into GridView PCM input format:
 
 ### Other versions of B1-data
 
+- [B1-data v1.4.2](https://zenodo.org/records/25509379)
 - [B1-data v1.4.1](https://zenodo.org/records/25488072)
 - [B1-data v1.3](https://zenodo.org/records/13351949)
 - [B1-data v1.2](https://zenodo.org/records/10574003)
