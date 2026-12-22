@@ -39,7 +39,7 @@ options(
 start_year <- 2001
 end_year <- 2024
 output_prefix <- "B1_data"
-version <- "1.4.1"
+version <- "1.4.2"
 
 # Input paths
 eha_file <- "data/ORNL_EHAHydroPlant_PublicFY2024.xlsx"

@@ -45,7 +45,7 @@ options(
 
 
 # %% Configuration and paths
-version <- "1.4.1"
+version <- "1.4.2"
 rectifhyd_version <- "1.4.1"
 output_dir <- "output"
 b1_dir <- file.path(output_dir, paste0("B1_data_", version))

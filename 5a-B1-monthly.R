@@ -49,7 +49,7 @@ options(
 start_year <- 2001
 end_year <- 2024
 output_prefix <- "B1_data"
-version <- "1.4.1"
+version <- "1.4.2"
 
 # Input paths
 rectifhyd_file <- "data/RectifHyd_v1.4.1.parquet"
