@@ -458,7 +458,6 @@ datasets into GridView PCM input format:
   hydropower reservoirs.
 - [PUDL](https://catalyst.coop/pudl/) – Public Utility Data Liberation
   project, providing cleaned and standardized EIA data as Parquet files.
-  Used in B1-data v2.0.
 
 ### Other versions of B1-data
 

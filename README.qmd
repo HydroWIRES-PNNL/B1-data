@@ -350,7 +350,7 @@ The `gridview-inputs/` directory contains Python scripts to convert B1 datasets 
 
 - [RectifHydPlus v1.1](https://hydrosource.ornl.gov/data/datasets/rectifhydplus_v1-1/) -- Alternative monthly hydropower generation dataset from ORNL covering ~593 plants (>10 MW) from 1980-2019. Uses additional data sources including DayFlow simulated streamflow, ISTARF reservoir simulation, and direct EIA spreadsheet reading. See [Turner 2025](https://www.nature.com/articles/s41597-025-05323-y).
 - [HESC v2](https://hydrosource.ornl.gov/) -- Hydropower Energy Storage Capacity dataset from ORNL, providing energy storage estimates for US hydropower reservoirs.
-- [PUDL](https://catalyst.coop/pudl/) -- Public Utility Data Liberation project, providing cleaned and standardized EIA data as Parquet files. Used in B1-data v2.0.
+- [PUDL](https://catalyst.coop/pudl/) -- Public Utility Data Liberation project, providing cleaned and standardized EIA data as Parquet files.
 
 ### Other versions of B1-data
 - [B1-data v1.4.2](https://zenodo.org/records/25509379)
