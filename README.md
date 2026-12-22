@@ -397,9 +397,9 @@ datasets into GridView PCM input format:
 
 ### Input data sources
 
-- [RectifHyd v1.4.0](https://data.pnl.gov/group/478/nodes/dataset/38450)
-  – Monthly hydropower generation estimates for ~1,500 plants
-  (2001-2024). The primary generation input to B1-data.
+- [RectifHyd](https://doi.org/10.5281/zenodo.6607824) – Monthly
+  hydropower generation estimates for ~1,500 plants (2001-2025). The
+  primary generation input to B1-data.
 - [EIA-923](https://www.eia.gov/electricity/data/eia923/) – US Energy
   Information Administration monthly and annual power generation data
   from Form 923 (and earlier Form 906/920). RectifHyd disaggregates the
@@ -469,8 +469,6 @@ datasets into GridView PCM input format:
 
 ### Tools and software
 
-- [Grid Hydro](https://data.pnl.gov/group/478/nodes/project/37909) –
-  PNNL’s home for hydrology and hydropower related resources.
 - [hydrofixr](https://github.com/pnnl/hydrofixr) – R package for
   retrieving and processing USACE hydropower dam data. Used in B1-data
   v1.3 and earlier; replaced by direct NWD API calls in v1.4.
