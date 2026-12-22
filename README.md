@@ -44,7 +44,7 @@ Hawaii excluded)
 **Download:** [Zenodo](https://doi.org/10.5281/zenodo.8212660) (all
 versions)
 
-**Code:** <https://code.pnnl.gov/grid-hydro/B1-data>
+**Code:** <https://github.com/HydroWIRES-PNNL/B1-data>
 
 ## New in version 1.5.0
 
@@ -196,7 +196,7 @@ generation data used for parameter derivation:
 ### 1. Clone this repository
 
 ``` bash
-git clone https://code.pnnl.gov/grid-hydro/B1-data.git
+git clone https://github.com/HydroWIRES-PNNL/B1-data.git
 cd B1-data
 ```
 
