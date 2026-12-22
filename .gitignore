@@ -198,7 +198,7 @@ turner_voisin_nelson_2022_scientific_data.Rproj
 data/*
 !data/eia_huc4.csv
 !data/USGS_Streamgage_HUC4.csv
-!data/RectifHyd_v1.4.1.parquet
+!data/RectifHyd_v1.5.0.parquet
 !data/gauge-inputs/
 data/gauge-inputs/*
 !data/gauge-inputs/flow_to_EIA_crosswalk.csv

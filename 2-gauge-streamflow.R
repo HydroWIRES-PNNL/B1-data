@@ -61,7 +61,7 @@ options(
 # CONFIGURATION
 # %% Date range for data retrieval
 date_start <- "2001-01-01"
-date_end <- "2024-12-31"
+date_end <- "2025-12-31"
 seed <- 42
 
 # %% Input paths

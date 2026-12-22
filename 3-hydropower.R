@@ -32,7 +32,7 @@ options(
 
 # %% Configuration
 start_year <- 2001
-end_year <- 2024
+end_year <- 2025
 
 # URL configuration
 url_base <- "https://www.nwd-wc.usace.army.mil/dd/common/web_service/webexec/ecsv?id="
@@ -197,7 +197,7 @@ cbt_data <-
     }
 
     if (!use_cache) {
-      x <- read_csv(url, show_col_types = FALSE, progress = FALSE)
+      x <- read_csv_retry(url, show_col_types = FALSE, progress = FALSE)
       write_csv(x, output_fn)
     } else {
       x <- x_cached
@@ -207,6 +207,7 @@ cbt_data <-
       rename_all(~ c("datetime", "value")) |>
       mutate(
         datetime = dmy_hm(datetime),
+        value = suppressWarnings(as.numeric(value)),
         cbt_string = cbt_string,
         variable = r$variable,
         dam = r$dam,
