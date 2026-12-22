@@ -32,6 +32,36 @@ library(cder)
 library(dataRetrieval)
 library(arrow)
 
+read_lines_retry <- function(url, max_tries = 4, sleep_sec = 3) {
+  for (attempt in seq_len(max_tries)) {
+    res <- tryCatch(read_lines(url), error = \(e) e)
+    if (!inherits(res, "error")) {
+      return(res)
+    }
+    if (attempt < max_tries) {
+      message("Retry ", attempt, "/", max_tries - 1, " for ", url, " (", conditionMessage(res), ")")
+      Sys.sleep(sleep_sec * attempt)
+    } else {
+      stop(res)
+    }
+  }
+}
+
+read_csv_retry <- function(url, max_tries = 4, sleep_sec = 3, ...) {
+  for (attempt in seq_len(max_tries)) {
+    res <- tryCatch(read_csv(url, ...), error = \(e) e)
+    if (!inherits(res, "error")) {
+      return(res)
+    }
+    if (attempt < max_tries) {
+      message("Retry ", attempt, "/", max_tries - 1, " for ", url, " (", conditionMessage(res), ")")
+      Sys.sleep(sleep_sec * attempt)
+    } else {
+      stop(res)
+    }
+  }
+}
+
 # %% USGS data retrieval
 #' get_usgs
 #'
@@ -42,35 +72,66 @@ library(arrow)
 #' @importFrom tidyverse dataRetrieval
 #' @return dat_fmt tibble with columns date (date in 'YYYY-MM-DD') and value (float)
 #' @export none
-get_usgs = function(site_no, date_start, date_end) {
+get_usgs <- function(site_no, date_start, date_end) {
   # https://help.waterdata.usgs.gov/codes-and-parameters/parameters
-  par_cd = "00060" # daily discharge in cfs
-  stat_cd = "00003" # daily mean
+  par_cd <- "00060" # daily discharge in cfs
+  stat_cd <- "00003" # daily mean
 
-  date_start = as.Date(date_start, format = "%Y-%m-%d")
-  date_end = as.Date(date_end, format = "%Y-%m-%d")
+  date_start <- as.Date(date_start, format = "%Y-%m-%d")
+  date_end <- as.Date(date_end, format = "%Y-%m-%d")
 
-  site_id = as.character(site_no)
+  site_id <- as.character(site_no)
   if (!startsWith(site_id, "USGS-")) {
-    site_id = paste0("USGS-", site_id)
+    site_id <- paste0("USGS-", site_id)
   }
 
-  dat_fmt = tibble(date = seq(from = date_start, to = date_end, by = "day"))
+  dat_fmt <- tibble(date = seq(from = date_start, to = date_end, by = "day"))
 
-  dat_raw = read_waterdata_daily(
-    monitoring_location_id = site_id,
-    parameter_code = par_cd,
-    statistic_id = stat_cd,
-    time = c(as.character(date_start), as.character(date_end)),
-    skipGeometry = TRUE,
-    properties = c("time", "value")
-  )
+  dat_raw <- NULL
+  for (attempt in seq_len(5)) {
+    res <- tryCatch(
+      read_waterdata_daily(
+        monitoring_location_id = site_id,
+        parameter_code = par_cd,
+        statistic_id = stat_cd,
+        time = c(as.character(date_start), as.character(date_end)),
+        skipGeometry = TRUE,
+        properties = c("time", "value")
+      ),
+      error = \(e) e
+    )
+    if (!inherits(res, "error")) {
+      dat_raw <- res
+      break
+    }
+    if (attempt < 5) {
+      wait_s <- if (grepl("429|rate|limit", conditionMessage(res), ignore.case = TRUE)) {
+        120
+      } else {
+        5 * attempt
+      }
+      message(
+        "USGS retry ",
+        attempt,
+        "/4 for ",
+        site_id,
+        " after ",
+        wait_s,
+        "s (",
+        conditionMessage(res),
+        ")"
+      )
+      Sys.sleep(wait_s)
+    } else {
+      stop(res)
+    }
+  }
 
   if (nrow(dat_raw) == 0) {
     return(dat_fmt |> mutate(value = NA_real_))
   }
 
-  dat_proc =
+  dat_proc <-
     dat_raw |>
     as_tibble() |>
     mutate(date = as.Date(time), value = as.numeric(value)) |>
@@ -80,7 +141,7 @@ get_usgs = function(site_no, date_start, date_end) {
       .groups = "drop"
     )
 
-  dat_fmt =
+  dat_fmt <-
     dat_fmt |>
     left_join(dat_proc, by = "date")
 
@@ -131,8 +192,7 @@ get_pnh <- function(sta_code, par_code, date_start, date_end) {
     "&format=csv"
   )
 
-  # TODO error handling
-  dat_proc <- read_csv(url, show_col_types = FALSE)
+  dat_proc <- read_csv_retry(url, show_col_types = FALSE)
 
   # TODO check timestep and adjust as needed; check units and convert as needed
 
@@ -193,14 +253,11 @@ get_mbh <- function(sta_code, par_code, date_start, date_end) {
     "&format=2"
   )
 
-  # TODO error handling
-  dat_raw <- read_lines(url)
+  dat_raw <- read_lines_retry(url)
   hdr_line_max <- which(grepl("BEGIN DATA", dat_raw))
   dat_line_max <- which(grepl("END DATA", dat_raw))
   dat_proc <- read_csv(
-    url,
-    skip = hdr_line_max,
-    n_max = dat_line_max - hdr_line_max - 2,
+    I(dat_raw[seq(hdr_line_max + 1, dat_line_max - 1)]),
     show_col_types = FALSE
   )
 
@@ -239,11 +296,10 @@ get_rise <- function(item_id, date_start, date_end) {
 
   url <- paste0(url_head, item_id, "&after=", date_start, "&before=", date_end)
 
-  # TODO error handling
-  dat_raw <- read_lines(url)
+  dat_raw <- read_lines_retry(url)
 
   hdr_line_max <- which(grepl('"#SERIES DATA#', dat_raw))
-  dat_proc <- read_csv(url, skip = hdr_line_max, show_col_types = FALSE)
+  dat_proc <- read_csv(I(dat_raw[seq(hdr_line_max + 1, length(dat_raw))]), show_col_types = FALSE)
 
   # TODO check timestep and adjust as needed; check units and convert as needed
 
@@ -346,10 +402,10 @@ get_cdss <- function(sta_abb, date_start, date_end) {
     year_end
   )
 
-  dat_raw <- read_lines(url)
+  dat_raw <- read_lines_retry(url)
 
   hdr_line_max <- which(grepl("abbrev", dat_raw))
-  dat_proc <- read_csv(url, skip = hdr_line_max - 1, show_col_types = FALSE)
+  dat_proc <- read_csv(I(dat_raw[seq(hdr_line_max, length(dat_raw))]), show_col_types = FALSE)
 
   # TODO check timestep and adjust as needed; check units and convert as needed
 
@@ -450,8 +506,7 @@ get_nwd <- function(item_id, units, dur_code, date_start, date_end) {
         "+06%3A00"
       )
 
-      # TODO error handling
-      dat_raw_temp <- read_csv(url, show_col_types = FALSE)
+      dat_raw_temp <- read_csv_retry(url, show_col_types = FALSE)
       dat_raw <- bind_rows(dat_raw, dat_raw_temp)
     }
 
@@ -491,8 +546,7 @@ get_nwd <- function(item_id, units, dur_code, date_start, date_end) {
       "+06%3A00"
     )
 
-    # TODO error handling
-    dat_raw <- read_csv(url, show_col_types = FALSE)
+    dat_raw <- read_csv_retry(url, show_col_types = FALSE)
 
     dat_proc <-
       dat_raw |>
@@ -530,8 +584,7 @@ get_nwd <- function(item_id, units, dur_code, date_start, date_end) {
       "+06%3A00"
     )
 
-    # TODO error handling
-    dat_raw <- read_csv(url, show_col_types = FALSE)
+    dat_raw <- read_csv_retry(url, show_col_types = FALSE)
 
     dat_proc <-
       dat_raw |>

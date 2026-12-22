@@ -44,7 +44,7 @@ library(missRanger)
 
 # %% Configuration
 start_year <- 2001
-end_year <- 2024
+end_year <- 2025
 seed <- 42
 
 # Input paths
@@ -86,7 +86,7 @@ huc4_average_flows <-
     if (!use_cache) {
       dir.create(usgs_cache_dir, showWarnings = FALSE)
 
-      gauge_flow =
+      gauge_flow <-
         get_usgs(
           site_no = str_pad(as.character(usgs_id), width = 8, side = "left", pad = "0"),
           date_start = sprintf("%s-01-01", start_year),

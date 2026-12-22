@@ -1,9 +1,9 @@
 
 
-# HydroWIRES B1-data v1.4.2: Monthly and Weekly Hydropower Generation and Constraints for the United States
+# HydroWIRES B1-data v1.5.0: Monthly and Weekly Hydropower Generation and Constraints for the United States
 
 - [Overview](#overview)
-- [New in version 1.4.2](#new-in-version-142)
+- [New in version 1.5.0](#new-in-version-150)
 - [Dataset columns](#dataset-columns)
 - [Methodology](#methodology)
 - [Steps to reproduce](#steps-to-reproduce)
@@ -24,7 +24,7 @@ the United States. The data is intended for use in energy system models
 including Production Cost Models (PCMs), Capacity Expansion Models
 (CEMs), and Resource Adequacy (RA) models.
 
-The dataset is built on the [RectifHyd v1.4.1](#input-data-sources)
+The dataset is built on the [RectifHyd v1.5.0](#input-data-sources)
 monthly generation estimates, which disaggregate annual EIA-923 data to
 monthly resolution using observed streamflow. The B1-data pipeline
 extends this by:
@@ -38,7 +38,7 @@ extends this by:
 3.  **Joining supplementary data** – HUC4 watershed flows and plant
     metadata
 
-**Coverage:** 2001-2024, ~1,500 CONUS hydropower plants (Alaska and
+**Coverage:** 2001-2025, ~1,500 CONUS hydropower plants (Alaska and
 Hawaii excluded)
 
 **Download:** [Zenodo](https://doi.org/10.5281/zenodo.8212660) (all
@@ -46,21 +46,25 @@ versions)
 
 **Code:** <https://github.com/HydroWIRES-PNNL/B1-data>
 
-## New in version 1.4.2
+## New in version 1.5.0
 
-- **Bundled RectifHyd v1.4.1 (`RectifHyd_v1.4.1.parquet`)** directly in
-  the release archive (`B1_data_1.4.2.zip`) alongside
+- **Extended through 2025** (2001-2025) using RectifHyd v1.5.0 (EIA-923
+  2025 Final), updated 2025 USGS/gauge streamflow, and updated 2001-2025
+  USACE PNW hourly operational data
+- **Bundled RectifHyd v1.5.0 (`RectifHyd_v1.5.0.parquet`)** directly in
+  the release archive (`B1_data_1.5.0.zip`) alongside
   `B1_monthly.parquet` and `B1_weekly.parquet`, and committed
-  `data/RectifHyd_v1.4.1.parquet` in the repository to simplify
+  `data/RectifHyd_v1.5.0.parquet` in the repository to simplify
   replication
-- **Identical B1 monthly and weekly data to v1.4.1** (2001-2024),
-  retaining all v1.4.1 bug fixes:
-  - Fixed NWD duplicate daily timestamps (`n_hours` bounds), negative
-    daily flow clamping, EHA `(eia_id, eha_ptid)` join,
-    `target_mwh == p_avg * n_hours` consistency, and exact within-month
-    water-filling for weekly energy conservation (0.00 MWh max annual
-    discrepancy across 35,688 plant-years)
-  - Expanded `6-validation.R` and deterministic `missRanger` seeds
+- **Migrated USGS retrieval** to the modern
+  `dataRetrieval::read_waterdata_daily()` OGC API (replacing legacy NWIS
+  endpoints slated for retirement in Feb 2027) with retry handling for
+  transient API failures
+- **Includes all v1.4.1/v1.4.2 fixes**: exact within-month water-filling
+  for weekly energy conservation (0.00 MWh max annual discrepancy),
+  deduplicated NWD timestamps, negative flow clamping, EHA join
+  consistency, deterministic `missRanger` seeds, and comprehensive
+  monthly + weekly validation
 
 See the [Changelog](#changelog) section for the full version history.
 
@@ -115,7 +119,7 @@ See the [Changelog](#changelog) section for the full version history.
 The operational constraints are derived empirically from 28 Pacific
 Northwest hydropower plants operated by the US Army Corps of Engineers
 (USACE). These plants have publicly available hourly generation data
-(2001-2024) that allows direct computation of actual operating
+(2001-2025) that allows direct computation of actual operating
 parameters.
 
 For each PNW plant, the parameters are computed from the observed hourly
@@ -200,7 +204,7 @@ cd B1-data
 
 Place the following files in the `data/` directory (see [Required input
 data](#required-input-data) for full details;
-`data/RectifHyd_v1.4.1.parquet` and crosswalks are already included in
+`data/RectifHyd_v1.5.0.parquet` and crosswalks are already included in
 this repository):
 
 - **EHA FY2024 database**: `data/ORNL_EHAHydroPlant_PublicFY2024.xlsx`
@@ -234,18 +238,19 @@ All scripts can also be run from within R using
 
 ### 5. Review outputs
 
-Final datasets will be in `output/B1_data_1.4.2/`. See [Output directory
+Final datasets will be in `output/B1_data_1.5.0/`. See [Output directory
 structure](#output-directory-structure).
 
 ## Required input data
 
 ### Static datasets (downloaded once)
 
-- **RectifHyd** (v1.4.1)
+- **RectifHyd** (v1.5.0)
   - Monthly hydropower generation estimates for ~1,500 plants
-    (2001-2024). This is the primary generation input, included directly
-    in this repository as compressed Parquet.
-  - Location: `data/RectifHyd_v1.4.1.parquet` (included in repository)
+    (2001-2025). This is the primary generation input, included directly
+    in this repository as compressed Parquet and bundled inside
+    `B1_data_1.5.0.zip`.
+  - Location: `data/RectifHyd_v1.5.0.parquet` (included in repository)
 - **EHA** (FY2024)
   - Existing Hydropower Assets database from ORNL. Provides plant
     metadata including nameplate capacity, operating mode (Run-of-River
@@ -324,13 +329,13 @@ cached locally:
     `output/PNW_28_max_min_ador_parameters_WEEKLY_BASED.csv`
 - **Step 5a** – `5a-B1-monthly.R`: Combine RectifHyd monthly generation
   with EHA metadata and PNW-derived constraints. Join HUC4 flows.
-  - Inputs: `data/RectifHyd_v1.4.1.parquet`, EHA, PNW params, HUC4 flows
-  - Output: `output/B1_data_1.4.2/B1_monthly.parquet` (and bundled
-    `RectifHyd_v1.4.1.parquet`)
+  - Inputs: `data/RectifHyd_v1.5.0.parquet`, EHA, PNW params, HUC4 flows
+  - Output: `output/B1_data_1.5.0/B1_monthly.parquet` (and bundled
+    `RectifHyd_v1.5.0.parquet`)
 - **Step 5b** – `5b-B1-weekly.R`: Disaggregate monthly targets to weekly
   using daily flow patterns. Apply weekly constraint parameters.
   - Inputs: Monthly B1, gauge flows, HUC4 flows, weekly PNW params
-  - Output: `output/B1_data_1.4.2/B1_weekly.parquet`
+  - Output: `output/B1_data_1.5.0/B1_weekly.parquet`
 - **Step 6** – `6-validation.R`: Validate outputs through integrity
   checks, comparisons with RectifHyd source and previous B1 versions.
   - Inputs: B1 monthly/weekly, RectifHyd, previous versions
@@ -344,10 +349,10 @@ cached locally:
     ├── pnw_daily_data.csv                           # PNW daily dam data (from step 3)
     ├── PNW_28_max_min_ador_parameters.csv           # Monthly PNW parameters (from step 4)
     ├── PNW_28_max_min_ador_parameters_WEEKLY_BASED.csv  # Weekly PNW parameters (from step 4)
-    ├── B1_data_1.4.2/
+    ├── B1_data_1.5.0/
     │   ├── B1_monthly.parquet                           # Final monthly dataset
     │   ├── B1_weekly.parquet                            # Final weekly dataset
-    │   └── RectifHyd_v1.4.1.parquet                     # Source RectifHyd monthly dataset
+    │   └── RectifHyd_v1.5.0.parquet                     # Source RectifHyd monthly dataset
     ├── validation_report.txt                        # Validation summary
     └── validation_plots/                            # Diagnostic plots
         ├── 01_generation_timeseries.png
@@ -456,6 +461,7 @@ datasets into GridView PCM input format:
 
 ### Other versions of B1-data
 
+- [B1-data v1.4.2](https://zenodo.org/records/25509379)
 - [B1-data v1.4.1](https://zenodo.org/records/25488072)
 - [B1-data v1.3](https://zenodo.org/records/13351949)
 - [B1-data v1.2](https://zenodo.org/records/10574003)
@@ -489,14 +495,21 @@ datasets into GridView PCM input format:
 
 ## Changelog
 
+**Version 1.5.0** (Dec 2026)
+
+- Extended dataset through 2025 (2001-2025) using RectifHyd v1.5.0
+  (EIA-923 2025 Final) and 2025 streamflow/USACE data
+- Bundled source `RectifHyd_v1.5.0.parquet` inside `B1_data_1.5.0.zip`
+  and in the repository (`data/RectifHyd_v1.5.0.parquet`)
+- Migrated USGS retrieval to `dataRetrieval::read_waterdata_daily()` OGC
+  API with retry handling
+
 **Version 1.4.2** (Dec 2026)
 
 - Bundled source `RectifHyd_v1.4.1.parquet` inside `B1_data_1.4.2.zip`
   and in the repository (`data/RectifHyd_v1.4.1.parquet`) for
-  self-contained distribution and easier replication
-- Switched `5a-B1-monthly.R` and `6-validation.R` to read RectifHyd from
-  compressed Parquet; B1 monthly and weekly outputs are identical to
-  v1.4.1 (2001-2024)
+  self-contained distribution and easier replication; B1 monthly and
+  weekly outputs are identical to v1.4.1 (2001-2024)
 
 **Version 1.4.1** (Dec 2026)
 
@@ -553,7 +566,7 @@ If you use this dataset, please cite:
 
 > Bracken, C., Broman, D. & Voisin, N. (2026). HydroWIRES B1-data:
 > Monthly and Weekly Hydropower Generation and Constraint Data (Version
-> 1.4.2) \[Data set\]. Zenodo. <https://doi.org/10.5281/zenodo.8212660>
+> 1.5.0) \[Data set\]. Zenodo. <https://doi.org/10.5281/zenodo.8212660>
 
 ## Authors
 

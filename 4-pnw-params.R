@@ -45,7 +45,7 @@ options(
 
 # %% Configuration and paths
 start_year <- 2001
-end_year <- 2024
+end_year <- 2025
 
 # Input paths
 pnw_hourly_file <- "output/pnw_hourly_power.csv"

@@ -14,7 +14,7 @@
 #   3. Use observed USACE data where available
 #
 # Inputs:
-#   - data/RectifHyd_v1.4.1.parquet: Monthly hydropower generation data (included in repo)
+#   - data/RectifHyd_v1.5.0.parquet: Monthly hydropower generation data (included in repo)
 #   - data/ORNL_EHAHydroPlant_PublicFY2024.xlsx: Plant metadata and modes
 #   - output/PNW_28_max_min_ador_parameters.csv: Parameter values from 4-pnw-params.R
 #   - data/eia_huc4.csv: EIA to huc4 crosswalk
@@ -47,12 +47,12 @@ options(
 
 # %% Configuration
 start_year <- 2001
-end_year <- 2024
+end_year <- 2025
 output_prefix <- "B1_data"
-version <- "1.4.2"
+version <- "1.5.0"
 
 # Input paths
-rectifhyd_file <- "data/RectifHyd_v1.4.1.parquet"
+rectifhyd_file <- "data/RectifHyd_v1.5.0.parquet"
 eha_file <- "data/ORNL_EHAHydroPlant_PublicFY2024.xlsx"
 eia_huc4_file <- "data/eia_huc4.csv"
 huc4_flows_file <- "output/huc4_average_flows_imputed.csv"

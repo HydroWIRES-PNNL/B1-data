@@ -45,8 +45,8 @@ options(
 
 
 # %% Configuration and paths
-version <- "1.4.2"
-rectifhyd_version <- "1.4.1"
+version <- "1.5.0"
+rectifhyd_version <- "1.5.0"
 output_dir <- "output"
 b1_dir <- file.path(output_dir, paste0("B1_data_", version))
 validation_dir <- file.path(output_dir, "validation_plots")
@@ -423,7 +423,8 @@ previous_versions_info <- tribble(
   "previous_versions/B1_data_1.1.2" , "1.1.2"  ,
   "previous_versions/B1_data_1.2.0" , "1.2.0"  ,
   "previous_versions/B1_data_1.3.0" , "1.3.0"  ,
-  "previous_versions/B1_data_1.4.0" , "1.4.0"
+  "previous_versions/B1_data_1.4.0" , "1.4.0"  ,
+  "previous_versions/B1_data_1.4.1" , "1.4.1"
 )
 
 available_versions <-
